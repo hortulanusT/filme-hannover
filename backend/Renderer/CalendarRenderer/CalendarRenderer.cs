@@ -25,24 +25,24 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 			_cinemaInfos.Add(cinemaInfo);
 
 			var movies = context.Movies.Include(e => e.ShowTimes).ThenInclude(e => e.Cinema).Where(e => e.Cinemas.Contains(cinema));
-			WriteCalendarToFile(movies, Path.Combine(path, cinemaInfo.CalendarFile));
+			WriteCalendarToFile(movies, Path.Combine(path, cinemaInfo.CalendarFile), cinema);
 		}
 	}
 
-	private static void WriteCalendarToFile(IEnumerable<Movie> movies, string path)
+	private static void WriteCalendarToFile(IEnumerable<Movie> movies, string path, Cinema? cinema = null)
 	{
-		var calendar = RenderCalendar(movies);
+		var calendar = RenderCalendar(movies, cinema);
 		var serializer = new CalendarSerializer();
 		var serializedCalendar = serializer.SerializeToString(calendar);
 		File.WriteAllText(path, serializedCalendar);
 	}
 
-	private static Calendar RenderCalendar(IEnumerable<Movie> movies)
+	private static Calendar RenderCalendar(IEnumerable<Movie> movies, Cinema? cinema = null)
 	{
 		var calendar = new Calendar();
 		foreach (var movie in movies)
 		{
-			foreach (var showTime in movie.ShowTimes)
+			foreach (var showTime in movie.ShowTimes.Where(e => cinema is null || e.Cinema.Id == cinema.Id))
 			{
 				var calendarEvent = new CalendarEvent
 				{
@@ -50,7 +50,6 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 					Summary = $"{movie.DisplayName} {showTime.GetShowTimeSuffix()}",
 					Location = showTime.Cinema.DisplayName,
 					Organizer = new Organizer() { CommonName = showTime.Cinema.DisplayName, Value = showTime.Cinema.Url },
-					Name = $"{movie.DisplayName} {showTime.GetShowTimeSuffix()}",
 				};
 				if (showTime.Url is not null)
 				{
