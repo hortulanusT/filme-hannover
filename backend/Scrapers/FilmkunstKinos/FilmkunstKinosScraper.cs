@@ -15,7 +15,6 @@ public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaSer
 	private const string _filmTagSelector = ".//span[contains(concat(' ', normalize-space(@class), ' '), ' filmtag ')]";
 	private const string _dateSelector = ".//span[contains(concat(' ', normalize-space(@class), ' '), ' filmtagdatum ')]/text()[preceding-sibling::br]";
 	private const string _aElemeSelector = ".//a";
-	private const string _dateFormat = "dd.MM.";
 
 	public async Task ScrapeAsync()
 	{
@@ -102,7 +101,7 @@ public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaSer
 		{
 			dateString += ".";
 		}
-		var date = DateOnly.ParseExact(dateString, _dateFormat, CultureInfo.CurrentCulture);
+		var date = DateHelper.ParseDateWithoutYear(dateString, DateOnly.FromDateTime(DateTime.Now));
 		var timeNodes = filmTagNode.SelectNodes(_aElemeSelector);
 		if (timeNodes is null)
 		{
