@@ -32,7 +32,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			{
 				existingMovie.Rating = movie.Rating;
 			}
-			if (existingMovie.Runtime == Constants.AverageMovieRuntime && movie.Runtime != Constants.AverageMovieRuntime)
+			if (!HasKnownRuntime(existingMovie) && HasKnownRuntime(movie))
 			{
 				existingMovie.Runtime = movie.Runtime;
 			}
@@ -47,6 +47,13 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		if (existingMovie is not null)
 		{
 			return existingMovie;
+		}
+
+		// Only fall back to the average runtime after querying TMDb, so that an unknown runtime
+		// can be replaced by the one from TMDb. An unknown runtime must never be stored.
+		if (!HasKnownRuntime(movie))
+		{
+			movie.Runtime = Constants.AverageMovieRuntime;
 		}
 
 		// If the movie is still not in the database, create it
@@ -141,6 +148,15 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	}
 
 	/// <summary>
+	/// Checks if the runtime of a movie is an actual value. Zero means "unknown" and
+	/// the average runtime is only a placeholder for movies without a known runtime.
+	/// </summary>
+	private static bool HasKnownRuntime(Movie movie)
+	{
+		return movie.Runtime > TimeSpan.Zero && movie.Runtime != Constants.AverageMovieRuntime;
+	}
+
+	/// <summary>
 	/// Determines the length of the movie.
 	/// </summary>
 	/// <param name="originalRuntime">The original runtime.</param>
@@ -148,6 +164,19 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	/// <returns></returns>
 	private static TimeSpan DetermineMovieLength(TimeSpan? originalRuntime, int? tmdbRuntime)
 	{
+		// A runtime of zero means "unknown", e.g. because the website does not
+		// provide the actual end time of a screening.
+		if (originalRuntime <= TimeSpan.Zero)
+		{
+			originalRuntime = null;
+		}
+
+		// TMDb reports a runtime of zero for movies without a known runtime.
+		if (tmdbRuntime <= 0)
+		{
+			tmdbRuntime = null;
+		}
+
 		// If both runtimes are available, we check if they are similar and use the tmdb runtime if they are.
 		if (originalRuntime.HasValue && tmdbRuntime.HasValue)
 		{

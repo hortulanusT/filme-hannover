@@ -118,7 +118,10 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		var movie = new Movie()
 		{
 			DisplayName = movieTitle,
-			Runtime = eventJson.EndDate - eventJson.StartDate,
+			// hannover.de does not provide the actual end time of a screening, so no
+			// meaningful runtime can be derived from the event dates. The runtime is
+			// taken from TMDb instead, if a match is found.
+			Runtime = TimeSpan.Zero,
 			Rating = rating,
 		};
 		movie = await movieService.CreateAsync(movie);
