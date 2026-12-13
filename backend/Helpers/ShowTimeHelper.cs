@@ -1,59 +1,127 @@
 ﻿using backend.Models;
+using HtmlAgilityPack;
+using System.Text.RegularExpressions;
 
 namespace backend.Helpers
 {
+	/// <summary>
+	/// Detects the version (OV, OmU, OmeU) and the spoken language of showtimes.
+	/// </summary>
 	public static class ShowTimeHelper
 	{
-		private static readonly Dictionary<ShowTimeDubType, string[]> _showTimeDubTypeMap = new()
-		{
-			{ ShowTimeDubType.OriginalVersion, [" OV ", "Original Version", "Originalversion", "Originalfassung", "Original Fassung"] },
-			{ ShowTimeDubType.Subtitled, ["OmU","OmdU", "Untertitel", "Original mit Untertitel"] },
-			{ ShowTimeDubType.SubtitledEnglish, ["OmeU", "OmenglU", "OmU engl. UT"] },
-			{ ShowTimeDubType.Regular, [""] },
-		};
+		/// <summary>
+		/// The words used for a language.
+		/// </summary>
+		/// <param name="Language">The language.</param>
+		/// <param name="Names">Full names without inflection, in German and English. They are matched case-insensitively.</param>
+		/// <param name="Abbreviations">Abbreviations as used in front of OmU/OV, without the trailing dot.</param>
+		/// <param name="Codes">ISO 639 language codes and other codes used by the cinemas.</param>
+		private sealed record LanguageWords(ShowTimeLanguage Language, string[] Names, string[] Abbreviations, string[] Codes);
 
-		private static readonly Dictionary<ShowTimeLanguage, string[]> _showTimeLanguageMap = new()
-		{
-			{ ShowTimeLanguage.Danish, ["Dänisch", "dän."] },
-			{ ShowTimeLanguage.English, ["Englisch","English"," eng."," engl."] },
-			{ ShowTimeLanguage.French, ["Französisch","franz.","frnz","frz."] },
-			{ ShowTimeLanguage.Spanish, ["Spanisch"," span."] },
-			{ ShowTimeLanguage.Italian, ["Italienisch","ital."] },
-			{ ShowTimeLanguage.Turkish, ["Türkisch", "türk","trk"] },
-			{ ShowTimeLanguage.Russian, ["Russisch", "russ"] },
-			{ ShowTimeLanguage.Japanese, ["Japanisch", "jap."] },
-			{ ShowTimeLanguage.Korean, ["Koreanisch", "kor."] },
-			{ ShowTimeLanguage.Hindi, ["Hindi", " hind.", " hin." ] },
-			{ ShowTimeLanguage.Polish, ["Polnisch", "poln.", "pol."] },
-			{ ShowTimeLanguage.Arabic, ["Arabisch", "arab."]},
-			{ ShowTimeLanguage.German, ["Deutsch"," de."," deu.", "dt.", "Deutsch mit englischen Liedern"] },
-			{ ShowTimeLanguage.Other, ["Andere", "Verschiedene", "versch.", "div.", "Malayalam", "Filipino", "Georgisch", "georg." ]},
-			{ ShowTimeLanguage.Unknown, ["Unbekannt"] },
-		};
+		private static readonly LanguageWords[] _languageWords =
+		[
+			new(ShowTimeLanguage.German, ["deutsch", "german"], ["dt", "dtsch", "deu"], ["DE", "DEU", "GER"]),
+			new(ShowTimeLanguage.English, ["englisch", "english"], ["engl", "eng"], ["EN", "ENG"]),
+			new(ShowTimeLanguage.Danish, ["dänisch", "danish"], ["dän"], ["DA", "DAN", "DK"]),
+			new(ShowTimeLanguage.French, ["französisch", "french"], ["franz", "frz", "frnz"], ["FR", "FRA"]),
+			new(ShowTimeLanguage.Spanish, ["spanisch", "spanish"], ["span"], ["ES", "SPA", "SP"]),
+			new(ShowTimeLanguage.Italian, ["italienisch", "italian"], ["ital"], ["IT", "ITA"]),
+			new(ShowTimeLanguage.Turkish, ["türkisch", "turkish"], ["türk", "trk"], ["TR", "TUR"]),
+			new(ShowTimeLanguage.Russian, ["russisch", "russian"], ["russ", "rus"], ["RU", "RUS"]),
+			new(ShowTimeLanguage.Japanese, ["japanisch", "japanese"], ["jap", "japan"], ["JA", "JP", "JPN"]),
+			new(ShowTimeLanguage.Korean, ["koreanisch", "korean"], ["kor", "korean"], ["KO", "KR", "KOR"]),
+			new(ShowTimeLanguage.Hindi, ["hindi"], ["hind", "hin"], ["HI", "HIN"]),
+			new(ShowTimeLanguage.Polish, ["polnisch", "polish"], ["poln", "pol"], ["PL", "POL"]),
+			new(ShowTimeLanguage.Arabic, ["arabisch", "arabic"], ["arab"], ["AR", "ARA"]),
+			new(ShowTimeLanguage.Other,
+				["andere", "verschiedene", "afrikaans", "albanisch", "armenisch", "baskisch", "bengalisch", "bosnisch", "bulgarisch", "chinesisch", "chinese",
+				"estnisch", "farsi", "filipino", "finnisch", "flämisch", "georgisch", "griechisch", "greek", "hebräisch", "hebrew", "indonesisch", "isländisch",
+				"jiddisch", "kantonesisch", "katalanisch", "kroatisch", "kurdisch", "lettisch", "litauisch", "malayalam", "mandarin", "mongolisch",
+				"niederländisch", "dutch", "norwegisch", "norwegian", "persisch", "persian", "portugiesisch", "portuguese", "punjabi", "rumänisch", "romanian",
+				"schwedisch", "swedish", "schweizerdeutsch", "serbisch", "slowakisch", "slowenisch", "tagalog", "tamil", "telugu", "thailändisch", "thai",
+				"tschechisch", "czech", "ukrainisch", "ukrainian", "ungarisch", "hungarian", "urdu", "vietnamesisch", "vietnamese"],
+				["chin", "div", "finn", "fläm", "georg", "griech", "hebr", "holl", "isl", "kant", "kat", "kurd", "mand", "niederl", "niedrl", "norw", "pers", "port",
+				"rum", "schwed", "serb", "tschech", "ukr", "ung", "versch", "vietn"],
+				// CineStar uses ISO 639, so UK is Ukrainian and not the United Kingdom.
+				["UK", "UKR", "XX"]),
+		];
 
-		private static readonly Dictionary<ShowTimeLanguage, string[]> _showTimeLanguageCountryCodeMap = new()
-		{
-			{ ShowTimeLanguage.Danish, ["DK"] },
-			{ ShowTimeLanguage.English, ["EN","GB","UK","US", "USA"] },
-			{ ShowTimeLanguage.French, ["FR"] },
-			{ ShowTimeLanguage.Spanish, ["SP"," ES"] },
-			{ ShowTimeLanguage.Italian, ["IT"] },
-			{ ShowTimeLanguage.Turkish, ["TR"] },
-			{ ShowTimeLanguage.Russian, ["RUS", "RUSS", "SU"] },
-			{ ShowTimeLanguage.Japanese, ["JP", "JA", "JAP"] },
-			{ ShowTimeLanguage.Korean, ["KO", "KOR"] },
-			{ ShowTimeLanguage.Polish, ["PL", "POL"] },
-			{ ShowTimeLanguage.Arabic, ["AR", "ARA"] },
-			{ ShowTimeLanguage.Hindi, ["HI", "HIN"] },
-			{ ShowTimeLanguage.German, ["DE", "AT", "CH"] },
-			{ ShowTimeLanguage.Other, ["XX"] },
-			{ ShowTimeLanguage.Unknown, ["??"] },
-		};
+		private static readonly TimeSpan _regexTimeout = TimeSpan.FromSeconds(1);
+		private const RegexOptions _regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+
+		private const string _letterBefore = @"(?<!\p{L})";
+		private const string _letterAfter = @"(?!\p{L})";
+
+		// Only a part of the movie is subtitled, so this is not an OmU showing.
+		private const string _notPartial = @"(?<!\bteil?w(?:eise|\.)?\s*(?:\p{L}+\.?\s*)?)";
+
+		private const string _subtitles = @"(?:Untertitel\p{L}*|UT)";
+		private const string _original = @"(?:Original(?:version|fassung|ton)?|OV)";
+
+		private const string _subtitledEnglishPattern =
+			@"Om(?:e|en|engl?)\.?\s?U|OmU\s+engl\.?\s*UT|(?:" + _original + @"\s+)?mit\s+engl\p{L}*\.?\s+" + _subtitles;
+
+		private const string _subtitledPattern =
+			@"Omd?U|" + _original + @"\s+mit\s+(?:(?:deutsch\p{L}*|dt\.?)\s+)?" + _subtitles;
+
+		private const string _originalVersionPattern =
+			@"Original\s?(?:version|fassung)|(?-i:OV)";
+
+		/// <summary>
+		/// Matches a single word that names a language.
+		/// </summary>
+		private static readonly string _languagePattern = BuildLanguagePattern();
+
+		/// <summary>
+		/// One or more languages directly in front of a version marker, e.g. "engl.", "franz/engl/poln." or "kat.-dt.".
+		/// Other abbreviations are accepted as well, to be able to handle languages that are not listed above.
+		/// </summary>
+		private static readonly string _languagesPattern =
+			$@"{_letterBefore}(?<lang>{_languagePattern}|(?!(?:ca|evtl|inkl|min|teil?w)\.)(?-i:\p{{Ll}}{{3,8}}\.))(?:\s*(?:[-/&+,]|und)\s*(?<lang>{_languagePattern}))*";
+
+		/// <summary>
+		/// Matches the version marker with the optional languages in front of it. "OF" (Originalfassung) and "Original" are
+		/// only valid in combination with a language, as they are regular words that are also used in movie titles.
+		/// </summary>
+		private static readonly string _versionPattern =
+			$@"{_notPartial}(?:(?:{_languagesPattern}[\s-]*|{_letterBefore})"
+			+ $@"(?:(?<omeu>{_subtitledEnglishPattern})|(?<omu>{_subtitledPattern})|(?<ov>{_originalVersionPattern})){_letterAfter}"
+			+ $@"|{_languagesPattern}\s*(?<ov>(?-i:OF)|Original){_letterAfter})";
+
+		private static readonly Regex _languageRegex = new($"{_letterBefore}(?:{_languagePattern}){_letterAfter}", _regexOptions, _regexTimeout);
+
+		private static readonly Regex _versionRegex = new(_versionPattern, _regexOptions, _regexTimeout);
+
+		/// <summary>
+		/// Matches a version marker at the end of a title, including the separator in front of it.
+		/// </summary>
+		private static readonly Regex _titleSuffixRegex = new($@"(?:^|[\s\-–—\u0096(\[,]+)(?:{_versionPattern})[\s.)\]]*$", _regexOptions, _regexTimeout);
+
+		/// <summary>
+		/// Matches a version marker that is used as a prefix inside a title, e.g. "OmU-Sneak-Preview" or "OmU: Title".
+		/// </summary>
+		private static readonly Regex _titlePrefixRegex = new($@"{_letterBefore}(?:Om(?:d|e|engl)?U|(?-i:OV))(?:\s*:\s*|-)(?=\p{{L}})", _regexOptions, _regexTimeout);
 
 		public static string GetLanguageName(ShowTimeLanguage language)
 		{
-			var values = _showTimeLanguageMap[language];
-			return values[0];
+			return language switch
+			{
+				ShowTimeLanguage.German => "Deutsch",
+				ShowTimeLanguage.English => "Englisch",
+				ShowTimeLanguage.Danish => "Dänisch",
+				ShowTimeLanguage.French => "Französisch",
+				ShowTimeLanguage.Spanish => "Spanisch",
+				ShowTimeLanguage.Italian => "Italienisch",
+				ShowTimeLanguage.Turkish => "Türkisch",
+				ShowTimeLanguage.Russian => "Russisch",
+				ShowTimeLanguage.Japanese => "Japanisch",
+				ShowTimeLanguage.Korean => "Koreanisch",
+				ShowTimeLanguage.Hindi => "Hindi",
+				ShowTimeLanguage.Polish => "Polnisch",
+				ShowTimeLanguage.Arabic => "Arabisch",
+				ShowTimeLanguage.Other => "Andere",
+				_ => "Unbekannt",
+			};
 		}
 
 		public static string GetTypeName(ShowTimeDubType type)
@@ -67,124 +135,117 @@ namespace backend.Helpers
 			};
 		}
 
-		public static ShowTimeLanguage? TryGetLanguage(string language, ShowTimeLanguage? def)
+		/// <summary>
+		/// Gets the language from a text that only contains the name of a language, e.g. "Englisch" or "german".
+		/// If there are multiple languages, the first one is returned.
+		/// </summary>
+		/// <returns>The language, <see cref="ShowTimeLanguage.Other"/> for languages that are not supported, or null if the text is empty.</returns>
+		public static ShowTimeLanguage? GetLanguage(string? text)
 		{
-			var result = FindMatchingDictionaryKey(language, _showTimeLanguageMap, ShowTimeLanguage.Unknown);
-			if (result == ShowTimeLanguage.Unknown)
+			if (string.IsNullOrWhiteSpace(text))
 			{
-				result = FindMatchingDictionaryKey(language, _showTimeLanguageCountryCodeMap, ShowTimeLanguage.Unknown, padding: " ");
+				return null;
 			}
-			if (result == ShowTimeLanguage.Unknown)
-			{
-				return def;
-			}
-			return result;
-		}
-
-		public static ShowTimeLanguage GetLanguage(string language)
-		{
-			return FindMatchingDictionaryKey(language, _showTimeLanguageMap, ShowTimeLanguage.German);
-		}
-
-		public static ShowTimeDubType GetDubType(string type)
-		{
-			type = type.Trim().Replace(".", " ").Replace("(", " ").Replace(")", " ");
-
-			var results = FindMatchingDictionaryKeys(type, _showTimeDubTypeMap);
-
-			CheckForOF(type, results);
-
-			// If both OV and OmU/OmeU are found, remove OV as it is less specific
-			if ((results.Contains(ShowTimeDubType.Subtitled)
-				|| results.Contains(ShowTimeDubType.SubtitledEnglish)) && results.Contains(ShowTimeDubType.OriginalVersion))
-			{
-				results.Remove(ShowTimeDubType.OriginalVersion);
-			}
-
-			// If both OmU and OmeU are found, remove OmU as it is less specific
-			if (results.Contains(ShowTimeDubType.Subtitled) && results.Contains(ShowTimeDubType.SubtitledEnglish))
-			{
-				results.Remove(ShowTimeDubType.Subtitled);
-			}
-
-			// If no type is found, add Regular as default
-			if (results.Count == 0)
-			{
-				results.Add(ShowTimeDubType.Regular);
-			}
-
-			// Otherwise return the first result
-			return results[0];
+			var match = _languageRegex.Match(text);
+			return match.Success ? GetLanguageFromWord(match.Value) : ShowTimeLanguage.Other;
 		}
 
 		/// <summary>
-		/// OF is a common abbreviation for OriginalFassung in German cinemas
-		/// but in many English movie titles OF appears in the title itself.
-		/// And sometimes the movie title is in English, uppercase and contains OF.
-		/// We'll check if string is uppercase and contains OF,
-		/// This is a simple heuristic to determine if it is used as OriginalVersion indicator.
-		/// Check if the ratio of uppercase letters is higher than 70%.
-		/// If so, we'll check if OF is in the last third of the string, as OF is usually at the end of the title
+		/// Gets the language from a language code, e.g. "EN".
 		/// </summary>
-		private static void CheckForOF(string type, List<ShowTimeDubType> results)
+		/// <returns>The language or <see cref="ShowTimeLanguage.Other"/> for languages that are not supported.</returns>
+		public static ShowTimeLanguage GetLanguageFromCode(string code)
 		{
-			var upperCaseRatio = type.Count(c => char.IsLetter(c) && char.IsUpper(c)) / (double)type.Length;
-			if (upperCaseRatio > .7)
-			{
-				var ofPosition = type.IndexOf(" OF ", StringComparison.CurrentCulture);
-				var lastSixth = type.Length * .85;
-				if (ofPosition < lastSixth)
-				{
-					results.Add(ShowTimeDubType.OriginalVersion);
-				}
-			}
+			return Array.Find(_languageWords, e => e.Codes.Contains(code.Trim(), StringComparer.OrdinalIgnoreCase))?.Language ?? ShowTimeLanguage.Other;
 		}
 
-		private static List<T> FindMatchingDictionaryKeys<T>(string haystack, Dictionary<T, string[]> dictionary) where T : notnull
+		/// <summary>
+		/// Gets the version and language of a showtime from texts such as the title, notes or the description of a movie.
+		/// </summary>
+		/// <param name="texts">The texts to search, the most specific one first.</param>
+		/// <returns>
+		/// The most specific version found in all texts and the first language named directly in front of a version marker.
+		/// Without any version marker a regular showing in German is assumed.
+		/// </returns>
+		public static (ShowTimeDubType DubType, ShowTimeLanguage Language) GetVersion(params string?[] texts)
 		{
-			var matches = new List<T>();
+			var dubType = ShowTimeDubType.Regular;
+			ShowTimeLanguage? language = null;
 
-			foreach (var (key, needle) in dictionary)
+			foreach (var text in texts)
 			{
-				// If the needle is an exact match for the haystack, return the key
-				if (Array.Exists(needle, n => !string.IsNullOrWhiteSpace(n) && haystack.Equals(n, StringComparison.OrdinalIgnoreCase)))
+				// The texts are often taken from HTML as they are, e.g. "d&auml;n.OmU"
+				foreach (Match match in _versionRegex.Matches(HtmlEntity.DeEntitize(text ?? string.Empty)))
 				{
-					return [key];
-				}
-				// If the needle is contained in the haystack, add the key to the matches
-				if (Array.Exists(needle, n => !string.IsNullOrWhiteSpace(n) && haystack.Contains(n, StringComparison.OrdinalIgnoreCase)))
-				{
-					matches.Add(key);
+					var matchType = GetDubType(match);
+					// The enum values are ordered from the least to the most specific type
+					dubType = matchType > dubType ? matchType : dubType;
+
+					var languageGroup = match.Groups["lang"];
+					if (language is null && languageGroup.Success)
+					{
+						language = GetLanguageFromWord(languageGroup.Captures[0].Value);
+					}
 				}
 			}
 
-			return matches;
+			return NormalizeVersion(dubType, language);
 		}
 
-		private static T FindMatchingDictionaryKey<T>(string needle, Dictionary<T, string[]> dictionary, T defaultValue, string? padding = "", StringComparison stringComparison = StringComparison.OrdinalIgnoreCase) where T : notnull
+		/// <summary>
+		/// Makes sure that the version and language of a showtime are consistent.
+		/// </summary>
+		/// <param name="dubType">The detected type.</param>
+		/// <param name="language">The detected language, null if there is none.</param>
+		public static (ShowTimeDubType DubType, ShowTimeLanguage Language) NormalizeVersion(ShowTimeDubType dubType, ShowTimeLanguage? language)
 		{
-			foreach (var (key, value) in dictionary)
+			return (dubType, language) switch
 			{
-				// If the needle is an exact match for the haystack, return the key
-				if (Array.Exists(value, v => !string.IsNullOrWhiteSpace(v) && needle.Equals(
-					padding + v + padding, stringComparison
-					)))
-				{
-					return key;
-				}
-			}
-			// If no exact match is found, check if the haystack contains one of the values
-			foreach (var (key, value) in dictionary)
-			{
-				if (Array.Exists(value, v => !string.IsNullOrWhiteSpace(v) && needle.Contains(
-					padding + v + padding, stringComparison
-					)))
-				{
-					return key;
-				}
-			}
+				// Without any further information a showing is in German
+				(ShowTimeDubType.Regular, null) => (ShowTimeDubType.Regular, ShowTimeLanguage.German),
+				// The original version of a German movie is just a regular showing
+				(ShowTimeDubType.OriginalVersion, ShowTimeLanguage.German) => (ShowTimeDubType.Regular, ShowTimeLanguage.German),
+				// Movies are only dubbed in German, so everything else has to be the original version
+				(ShowTimeDubType.Regular, not ShowTimeLanguage.German and not ShowTimeLanguage.Unknown) => (ShowTimeDubType.OriginalVersion, language.Value),
+				// It's an original version, but we don't know the language. It's most likely not German.
+				_ => (dubType, language ?? ShowTimeLanguage.Unknown),
+			};
+		}
 
-			return defaultValue;
+		/// <summary>
+		/// Removes version markers like "- engl. OmU" from a movie title.
+		/// </summary>
+		public static string RemoveVersion(string title)
+		{
+			var result = _titleSuffixRegex.Replace(title, string.Empty);
+			result = _titlePrefixRegex.Replace(result, string.Empty).Trim();
+			return result.Length > 0 ? result : title.Trim();
+		}
+
+		private static ShowTimeDubType GetDubType(Match match)
+		{
+			if (match.Groups["omeu"].Success)
+			{
+				return ShowTimeDubType.SubtitledEnglish;
+			}
+			return match.Groups["omu"].Success ? ShowTimeDubType.Subtitled : ShowTimeDubType.OriginalVersion;
+		}
+
+		private static ShowTimeLanguage GetLanguageFromWord(string word)
+		{
+			word = word.TrimEnd('.');
+			var languageWords = Array.Find(_languageWords, e => e.Abbreviations.Contains(word, StringComparer.OrdinalIgnoreCase))
+				?? Array.Find(_languageWords, e => Array.Exists(e.Names, n => word.StartsWith(n, StringComparison.OrdinalIgnoreCase)));
+			return languageWords?.Language ?? ShowTimeLanguage.Other;
+		}
+
+		private static string BuildLanguagePattern()
+		{
+			var names = string.Join('|', _languageWords.SelectMany(e => e.Names));
+			var abbreviations = string.Join('|', _languageWords.SelectMany(e => e.Abbreviations).OrderByDescending(e => e.Length));
+			// Names may be inflected, e.g. "englisches Original". Abbreviations without a dot have to be
+			// lowercase, to avoid confusing them with a part of the title.
+			return $@"(?:{names})(?:e[nrms]?)?|(?:{abbreviations})\.|(?-i:{abbreviations})";
 		}
 	}
 }

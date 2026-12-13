@@ -83,8 +83,7 @@ public class CinemaxxScraper : IScraper
 
 	private async Task ProcessShowTimeAsync(Session session, Movie movie)
 	{
-		var language = GetShowTimeLanguage(session.attributes);
-		var type = GetShowTimeDubType(session.attributes);
+		var (type, language) = GetVersion(session.attributes);
 		var performanceUri = new Uri(_cinema.Url, session.bookingUrl);
 
 		var showTime = new ShowTime()
@@ -100,37 +99,35 @@ public class CinemaxxScraper : IScraper
 		await _showTimeService.CreateAsync(showTime);
 	}
 
-	private static ShowTimeLanguage GetShowTimeLanguage(IEnumerable<Attribute> attributes)
+	private static (ShowTimeDubType, ShowTimeLanguage) GetVersion(IEnumerable<Attribute> attributes)
 	{
-		var languageAttribute = attributes.FirstOrDefault(attr => attr.attributeType.Equals("Language", StringComparison.OrdinalIgnoreCase));
-		if (languageAttribute == null)
-		{
-			return ShowTimeLanguage.German;
-		}
-		var languageString = languageAttribute.value.Trim();
-		return ShowTimeHelper.GetLanguage(languageString);
-	}
+		// The type of an attribute is only its category, e.g. "Session" for OmU and "Language" for both languages and subtitles.
+		var values = attributes.Select(e => e.value.Trim()).ToList();
+		var languages = attributes
+			.Where(e => e.attributeType.Equals("Language", StringComparison.OrdinalIgnoreCase))
+			.Select(e => e.value.Trim())
+			.ToList();
 
-	private static ShowTimeDubType GetShowTimeDubType(IEnumerable<Attribute> attributes)
-	{
-		var omuAttribute = attributes.FirstOrDefault(attr => attr.attributeType.Equals("om-u", StringComparison.OrdinalIgnoreCase));
-		var ovAttribute = attributes.FirstOrDefault(attr => attr.attributeType.Equals("ov", StringComparison.OrdinalIgnoreCase));
-		if (omuAttribute is null && ovAttribute is null)
+		var hasEnglishSubtitles = languages.Exists(e => e.StartsWith("englische-untertitel", StringComparison.OrdinalIgnoreCase));
+		var language = ShowTimeHelper.GetLanguage(languages.Find(e => !e.Contains("untertitel", StringComparison.OrdinalIgnoreCase)));
+
+		var type = ShowTimeDubType.Regular;
+		if (hasEnglishSubtitles || values.Contains("ome-u", StringComparer.OrdinalIgnoreCase))
 		{
-			return ShowTimeDubType.Regular;
+			type = ShowTimeDubType.SubtitledEnglish;
 		}
-		else if (omuAttribute != null)
+		else if (values.Contains("om-u", StringComparer.OrdinalIgnoreCase))
 		{
-			return ShowTimeDubType.Subtitled;
+			type = ShowTimeDubType.Subtitled;
+			// German is the language of the subtitles in this case, the spoken language is not provided.
+			language = language is ShowTimeLanguage.German ? null : language;
 		}
-		else if (ovAttribute != null)
+		else if (values.Contains("ov", StringComparer.OrdinalIgnoreCase))
 		{
-			return ShowTimeDubType.OriginalVersion;
+			type = ShowTimeDubType.OriginalVersion;
 		}
-		else
-		{
-			return ShowTimeDubType.Regular;
-		}
+
+		return ShowTimeHelper.NormalizeVersion(type, language);
 	}
 
 	private async Task<Movie> ProcessMovieAsync(Film film)

@@ -22,7 +22,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 
 	private const string _eventPageTitleSelector = "//h1";
 
-	private const string _eventPageDetailSelector = ".//p[contains(text(), 'Min.') or contains(text(), 'FSK') or contains(text(), 'OV') or contains(text(), 'OmU') or contains(text(), 'OmenglU')]";
+	private const string _eventPageDetailSelector = "//div[contains(@class, 'event-detail__content')]//p[contains(., 'Min.') or contains(., 'Minuten') or contains(., 'FSK') or contains(., 'OmU') or contains(., 'OmeU') or contains(., 'OmenglU') or contains(., 'OV') or contains(., 'Untertitel')]";
 
 	private readonly Uri _baseUrl = new("https://www.hannover.de/");
 	private readonly string _dataUrlString = "https://www.hannover.de/Kommunales-Kino/api/v1/view/{0}/0/100/line?identifiers=event";
@@ -185,11 +185,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 			// Sanitize the string
 			detailString = detailString.ReplaceLineEndings().Replace("\t", "").Trim();
 
-			// Replace the uncommon dt. OV with nothing as we assume German by default and OV is the exception
-			detailString = detailString.Replace("dt. OV", "");
-
-			var dubType = ShowTimeHelper.GetDubType(detailString);
-			var language = ShowTimeHelper.GetLanguage(detailString);
+			var (dubType, language) = ShowTimeHelper.GetVersion(detailString);
 			var rating = MovieHelper.GetRatingMatch(detailString);
 
 			return (dubType, language, rating);

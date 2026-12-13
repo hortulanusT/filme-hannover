@@ -3,11 +3,10 @@ using backend.Models;
 using backend.Services;
 using HtmlAgilityPack;
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace backend.Scrapers.FilmkunstKinos;
 
-public abstract partial class FilmkunstKinosScraper(MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService, Cinema cinema)
+public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService, Cinema cinema)
 {
 	private readonly Cinema _cinema = cinemaService.Create(cinema);
 	private const string _contentBoxSelector = "//div[contains(concat(' ', normalize-space(@class), ' '), ' contentbox ')]";
@@ -71,10 +70,9 @@ public abstract partial class FilmkunstKinosScraper(MovieService movieService, C
 			throw new InvalidDataException("Title is empty");
 		}
 
-		var details = GetMovieDetails(title);
-		title = details.title;
-		var type = details.type;
-		var language = details.language;
+		// The version is either part of the title or of the description, e.g. "GB 2026, 90 Min., (engl. OmU)"
+		var (type, language) = ShowTimeHelper.GetVersion(title, description);
+		title = ShowTimeHelper.RemoveVersion(title);
 		var runtime = MovieHelper.GetRuntime(description);
 		var rating = MovieHelper.GetRatingMatch(description);
 
@@ -89,20 +87,6 @@ public abstract partial class FilmkunstKinosScraper(MovieService movieService, C
 		await cinemaService.AddMovieToCinemaAsync(movie, _cinema);
 
 		return (movie, type, language);
-	}
-
-	private static (string title, ShowTimeLanguage language, ShowTimeDubType type) GetMovieDetails(string title)
-	{
-		var match = TitleRegex().Match(title);
-		var type = ShowTimeDubType.Regular;
-		var language = ShowTimeLanguage.German;
-		if (match.Success)
-		{
-			title = match.Groups[1].Value;
-			language = ShowTimeHelper.GetLanguage(match.Groups[2].Value);
-			type = ShowTimeHelper.GetDubType(match.Groups[3].Value);
-		}
-		return (title, language, type);
 	}
 
 	private async Task ProcessShowTimesAsync(HtmlNode filmTagNode, Movie movie, ShowTimeDubType type, ShowTimeLanguage language)
@@ -157,7 +141,4 @@ public abstract partial class FilmkunstKinosScraper(MovieService movieService, C
 
 		return new(date.Year, date.Month, date.Day, timeOnly.Hour, timeOnly.Minute, 0, DateTimeKind.Local);
 	}
-
-	[GeneratedRegex(@"(.*)(?>.*\s+[-–]\s+)(.*\.?)?\s(OmU|OV)")]
-	private static partial Regex TitleRegex();
 }

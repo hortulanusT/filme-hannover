@@ -149,8 +149,7 @@ public partial class AstorScraper : IScraper
 
 	private async Task ProcessShowTimeAsync(Movie movie, Performance performance)
 	{
-		var type = GetShowTimeDubType(performance);
-		var language = GetShowTimeLanguage(performance.language);
+		var (type, language) = ShowTimeHelper.NormalizeVersion(GetShowTimeDubType(performance), GetShowTimeLanguage(performance.language));
 
 		var performanceUrl = new Uri(_showTimeBaseUrl + $"{performance.slug}/0/0/{performance.id}");
 
@@ -177,7 +176,7 @@ public partial class AstorScraper : IScraper
 		if (spracheMatch.Success)
 		{
 			var sprache = spracheMatch.Groups[1].Value;
-			return ShowTimeHelper.GetLanguage(sprache);
+			return ShowTimeHelper.GetLanguage(sprache) ?? ShowTimeLanguage.Unknown;
 		}
 		return ShowTimeLanguage.Unknown;
 	}
@@ -185,6 +184,12 @@ public partial class AstorScraper : IScraper
 
 	private ShowTimeDubType GetShowTimeDubType(Performance performance)
 	{
+		// The filters don't distinguish between German and English subtitles
+		if (performance.language.Contains("Untertitel: Englisch", StringComparison.OrdinalIgnoreCase))
+		{
+			return ShowTimeDubType.SubtitledEnglish;
+		}
+
 		foreach (var filter in performance.filterIds)
 		{
 			if (_dubTypeMap.TryGetValue(filter, out var dubType))
