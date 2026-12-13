@@ -193,7 +193,8 @@ namespace backend.Helpers
 		}
 
 		/// <summary>
-		/// Makes sure that the version and language of a showtime are consistent.
+		/// Makes sure that the version and language of a showtime are consistent. An original version in German is kept as it
+		/// is, to be able to tell German movies from dubbed ones. The frontend lists them with the regular showings.
 		/// </summary>
 		/// <param name="dubType">The detected type.</param>
 		/// <param name="language">The detected language, null if there is none.</param>
@@ -203,8 +204,6 @@ namespace backend.Helpers
 			{
 				// Without any further information a showing is in German
 				(ShowTimeDubType.Regular, null) => (ShowTimeDubType.Regular, ShowTimeLanguage.German),
-				// The original version of a German movie is just a regular showing
-				(ShowTimeDubType.OriginalVersion, ShowTimeLanguage.German) => (ShowTimeDubType.Regular, ShowTimeLanguage.German),
 				// Movies are only dubbed in German, so everything else has to be the original version
 				(ShowTimeDubType.Regular, not ShowTimeLanguage.German and not ShowTimeLanguage.Unknown) => (ShowTimeDubType.OriginalVersion, language.Value),
 				// It's an original version, but we don't know the language. It's most likely not German.

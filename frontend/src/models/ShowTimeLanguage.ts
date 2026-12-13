@@ -20,6 +20,8 @@ export function getShowTimeLanguageString(
   showTimeLanguage: ShowTimeLanguage,
 ): string {
   switch (showTimeLanguage) {
+    case ShowTimeLanguage.German:
+      return 'Deutsch';
     case ShowTimeLanguage.English:
       return 'Englisch';
     case ShowTimeLanguage.Danish:
