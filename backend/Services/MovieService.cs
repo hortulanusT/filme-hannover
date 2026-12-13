@@ -157,7 +157,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	/// <summary>
 	/// Adds the original language to movies that were stored before it was part of the database.
 	/// </summary>
-	private async Task AddOriginalLanguageAsync(Movie movie)
+	public async Task AddOriginalLanguageAsync(Movie movie)
 	{
 		if (movie.OriginalLanguage is not null || !movie.TmdbId.HasValue)
 		{
