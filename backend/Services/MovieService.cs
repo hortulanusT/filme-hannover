@@ -18,6 +18,10 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	private static readonly Uri _youtubeVideoBaseUrl = new("https://www.youtube.com/watch?v=");
 	private const string _tmdbVideoTypeConst = "Trailer";
 	private const string _tmdbVideoPlatformConst = "YouTube";
+	/// <summary>
+	/// Everything below this runtime in minutes is a short film.
+	/// </summary>
+	private const int _minimumFeatureRuntime = 40;
 
 	public override async Task<Movie> CreateAsync(Movie movie)
 	{
@@ -164,10 +168,17 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	/// <returns></returns>
 	private static TimeSpan DetermineMovieLength(TimeSpan? originalRuntime, int? tmdbRuntime)
 	{
+		// The average runtime is the placeholder of the scrapers, if there is no runtime
+		// on the website, so prefer the TMDb runtime. Short films are most likely a wrong
+		// match, e.g. for sneak previews, so keep the placeholder for them.
+		if (originalRuntime == Constants.AverageMovieRuntime && tmdbRuntime >= _minimumFeatureRuntime)
+		{
+			originalRuntime = null;
+		}
+
 		// A runtime of zero means "unknown", e.g. because the website does not
-		// provide the actual end time of a screening. The average runtime is the
-		// placeholder of the scrapers, if there is no runtime on the website.
-		if (originalRuntime <= TimeSpan.Zero || originalRuntime == Constants.AverageMovieRuntime)
+		// provide the actual end time of a screening.
+		if (originalRuntime <= TimeSpan.Zero)
 		{
 			originalRuntime = null;
 		}
