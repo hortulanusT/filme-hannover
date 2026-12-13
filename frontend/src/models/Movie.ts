@@ -8,4 +8,6 @@ export default class Movie extends Entity<CinemaDb> {
   releaseDate!: Date | null;
   runtime!: number;
   rating!: MovieRating;
+  /** ISO 639-1 code, null if it's unknown */
+  originalLanguage!: string | null;
 }

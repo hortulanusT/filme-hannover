@@ -3,6 +3,7 @@ import css from './event-item.component.css?inline';
 import { EventData } from '../../models/EventData';
 import {
   getShowTimeDubTypeAttributeString,
+  getShowTimeFilterDubType,
   ShowTimeDubType,
 } from '../../models/ShowTimeDubType';
 import {
@@ -107,6 +108,25 @@ export default class EventItemElement extends HTMLElement {
     return '(' + suffix + ')';
   }
 
+  private static GetSuffix(event: EventData) {
+    const isRegular =
+      getShowTimeFilterDubType(event.dubType, event.language) ===
+      ShowTimeDubType.Regular;
+    if (isRegular && event.language === ShowTimeLanguage.German) {
+      // Either the cinema or TMDb says that this is a German movie. This is only
+      // a hint, the showing is still filtered like any other regular one.
+      const isGermanMovie =
+        event.dubType === ShowTimeDubType.OriginalVersion ||
+        event.originalLanguage === 'de';
+      return isGermanMovie ? '(dt.\xa0Original)' : '';
+    }
+
+    return EventItemElement.BuildSuffixString(
+      getShowTimeDubTypeAttributeString(event.dubType),
+      getShowTimeLanguageString(event.language),
+    );
+  }
+
   static BuildElement(event: EventData) {
     const item = new EventItemElement();
     item.setAttribute('href', event.url.toString());
@@ -114,19 +134,7 @@ export default class EventItemElement extends HTMLElement {
     item.setAttribute('icon', event.iconClass);
     item.setAttribute('time', event.startTime.toISOString());
     item.setAttribute('title', event.title);
-    const typeString = getShowTimeDubTypeAttributeString(event.dubType);
-    // A regular showing is in German anyway, so only mention it for the others
-    const isRegularGerman =
-      event.dubType === ShowTimeDubType.Regular &&
-      event.language === ShowTimeLanguage.German;
-    const languageString = isRegularGerman
-      ? ''
-      : getShowTimeLanguageString(event.language);
-    const suffixString = EventItemElement.BuildSuffixString(
-      typeString,
-      languageString,
-    );
-    item.setAttribute('suffix', suffixString);
+    item.setAttribute('suffix', EventItemElement.GetSuffix(event));
     return item;
   }
 }

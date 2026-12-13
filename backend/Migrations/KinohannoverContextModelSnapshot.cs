@@ -17,7 +17,7 @@ namespace backend.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .UseCollation("NOCASE")
-                .HasAnnotation("ProductVersion", "8.0.8");
+                .HasAnnotation("ProductVersion", "10.0.14");
 
             modelBuilder.Entity("CinemaMovie", b =>
                 {
@@ -32,27 +32,6 @@ namespace backend.Migrations
                     b.HasIndex("MoviesId");
 
                     b.ToTable("CinemaMovie");
-                });
-
-            modelBuilder.Entity("backend.Models.Alias", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("MovieId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Value")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .UseCollation("NOCASE");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("MovieId");
-
-                    b.ToTable("Aliases");
                 });
 
             modelBuilder.Entity("backend.Models.Cinema", b =>
@@ -106,6 +85,9 @@ namespace backend.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("OriginalLanguage")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PosterUrl")
                         .HasColumnType("TEXT");
 
@@ -130,6 +112,27 @@ namespace backend.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Movies");
+                });
+
+            modelBuilder.Entity("backend.Models.MovieTitleAlias", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MovieId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MovieId");
+
+                    b.ToTable("Aliases");
                 });
 
             modelBuilder.Entity("backend.Models.ShowTime", b =>
@@ -186,7 +189,7 @@ namespace backend.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("backend.Models.Alias", b =>
+            modelBuilder.Entity("backend.Models.MovieTitleAlias", b =>
                 {
                     b.HasOne("backend.Models.Movie", "Movie")
                         .WithMany("Aliases")
