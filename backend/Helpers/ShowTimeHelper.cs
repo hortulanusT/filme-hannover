@@ -33,17 +33,22 @@ namespace backend.Helpers
 			new(ShowTimeLanguage.Hindi, ["hindi"], ["hind", "hin"], ["HI", "HIN"]),
 			new(ShowTimeLanguage.Polish, ["polnisch", "polish"], ["poln", "pol"], ["PL", "POL"]),
 			new(ShowTimeLanguage.Arabic, ["arabisch", "arabic"], ["arab"], ["AR", "ARA"]),
+			new(ShowTimeLanguage.Swedish, ["schwedisch", "swedish"], ["schwed"], ["SV", "SWE"]),
+			new(ShowTimeLanguage.Catalan, ["katalanisch", "catalan"], ["kat"], ["CA", "CAT"]),
+			new(ShowTimeLanguage.Chinese, ["chinesisch", "chinese", "kantonesisch", "cantonese", "mandarin"], ["chin", "kant", "mand"], ["ZH", "CN", "ZHO", "CHI"]),
+			new(ShowTimeLanguage.Dutch, ["niederländisch", "dutch"], ["niederl", "niedrl", "holl"], ["NL", "NLD", "DUT"]),
+			// CineStar uses ISO 639, so UK is Ukrainian and not the United Kingdom.
+			new(ShowTimeLanguage.Ukrainian, ["ukrainisch", "ukrainian"], ["ukr"], ["UK", "UKR"]),
 			new(ShowTimeLanguage.Other,
-				["andere", "verschiedene", "afrikaans", "albanisch", "armenisch", "baskisch", "bengalisch", "bosnisch", "bulgarisch", "chinesisch", "chinese",
+				["andere", "verschiedene", "afrikaans", "albanisch", "armenisch", "baskisch", "bengalisch", "bosnisch", "bulgarisch",
 				"estnisch", "farsi", "filipino", "finnisch", "flämisch", "georgisch", "griechisch", "greek", "hebräisch", "hebrew", "indonesisch", "isländisch",
-				"jiddisch", "kantonesisch", "katalanisch", "kroatisch", "kurdisch", "lettisch", "litauisch", "malayalam", "mandarin", "mongolisch",
-				"niederländisch", "dutch", "norwegisch", "norwegian", "persisch", "persian", "portugiesisch", "portuguese", "punjabi", "rumänisch", "romanian",
-				"schwedisch", "swedish", "schweizerdeutsch", "serbisch", "slowakisch", "slowenisch", "tagalog", "tamil", "telugu", "thailändisch", "thai",
-				"tschechisch", "czech", "ukrainisch", "ukrainian", "ungarisch", "hungarian", "urdu", "vietnamesisch", "vietnamese"],
-				["chin", "div", "finn", "fläm", "georg", "griech", "hebr", "holl", "isl", "kant", "kat", "kurd", "mand", "niederl", "niedrl", "norw", "pers", "port",
-				"rum", "schwed", "serb", "tschech", "ukr", "ung", "versch", "vietn"],
-				// CineStar uses ISO 639, so UK is Ukrainian and not the United Kingdom.
-				["UK", "UKR", "XX"]),
+				"jiddisch", "kroatisch", "kurdisch", "lettisch", "litauisch", "malayalam", "mongolisch",
+				"norwegisch", "norwegian", "persisch", "persian", "portugiesisch", "portuguese", "punjabi", "rumänisch", "romanian",
+				"schweizerdeutsch", "serbisch", "slowakisch", "slowenisch", "tagalog", "tamil", "telugu", "thailändisch", "thai",
+				"tschechisch", "czech", "ungarisch", "hungarian", "urdu", "vietnamesisch", "vietnamese"],
+				["div", "finn", "fläm", "georg", "griech", "hebr", "isl", "kurd", "norw", "pers", "port",
+				"rum", "serb", "tschech", "ung", "versch", "vietn"],
+				["XX"]),
 		];
 
 		private static readonly TimeSpan _regexTimeout = TimeSpan.FromSeconds(1);
@@ -119,6 +124,11 @@ namespace backend.Helpers
 				ShowTimeLanguage.Hindi => "Hindi",
 				ShowTimeLanguage.Polish => "Polnisch",
 				ShowTimeLanguage.Arabic => "Arabisch",
+				ShowTimeLanguage.Swedish => "Schwedisch",
+				ShowTimeLanguage.Catalan => "Katalanisch",
+				ShowTimeLanguage.Chinese => "Chinesisch",
+				ShowTimeLanguage.Dutch => "Niederländisch",
+				ShowTimeLanguage.Ukrainian => "Ukrainisch",
 				ShowTimeLanguage.Other => "Andere",
 				_ => "Unbekannt",
 			};

@@ -23,6 +23,11 @@ public enum ShowTimeLanguage
     Hindi = 10,
     Polish = 11,
     Arabic = 12,
+    Swedish = 13,
+    Catalan = 14,
+    Chinese = 15,
+    Dutch = 16,
+    Ukrainian = 17,
     Other = 254,
     Unknown = -1,
 }
