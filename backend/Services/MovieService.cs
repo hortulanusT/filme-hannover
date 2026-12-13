@@ -165,8 +165,9 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	private static TimeSpan DetermineMovieLength(TimeSpan? originalRuntime, int? tmdbRuntime)
 	{
 		// A runtime of zero means "unknown", e.g. because the website does not
-		// provide the actual end time of a screening.
-		if (originalRuntime <= TimeSpan.Zero)
+		// provide the actual end time of a screening. The average runtime is the
+		// placeholder of the scrapers, if there is no runtime on the website.
+		if (originalRuntime <= TimeSpan.Zero || originalRuntime == Constants.AverageMovieRuntime)
 		{
 			originalRuntime = null;
 		}
