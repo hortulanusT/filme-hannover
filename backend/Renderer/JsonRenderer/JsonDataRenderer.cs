@@ -29,6 +29,8 @@ public record MovieDto
 	public double Runtime { get; init; } = 120;
 
 	public MovieRating Rating { get; init; } = MovieRating.Unknown;
+
+	public string? OriginalLanguage { get; init; }
 }
 
 public record ShowTimeDto
@@ -81,6 +83,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				Cinemas = m.Cinemas.Select(c => c.Id).ToList(),
 				Runtime = m.Runtime.TotalMinutes,
 				Rating = m.Rating,
+				OriginalLanguage = m.OriginalLanguage,
 			})
 			.ToList();
 
