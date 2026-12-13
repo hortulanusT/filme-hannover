@@ -7,6 +7,7 @@ import Cinema from '../models/Cinema';
 import Movie from '../models/Movie';
 import ShowTime from '../models/ShowTime';
 import { allMovieRatings, MovieRating } from '../models/MovieRating';
+import { getShowTimeFilterDubType } from '../models/ShowTimeDubType';
 Dexie.debug = true;
 
 export default class CinemaDb extends Dexie {
@@ -183,7 +184,9 @@ export default class CinemaDb extends Dexie {
           showTime.startTime.getTime() >= new Date().getTime() &&
           cinemaIds.includes(showTime.cinema) &&
           movieIds.includes(showTime.movie) &&
-          dubTypes.includes(showTime.dubType),
+          dubTypes.includes(
+            getShowTimeFilterDubType(showTime.dubType, showTime.language),
+          ),
       )
       .first();
 
@@ -208,7 +211,9 @@ export default class CinemaDb extends Dexie {
         (showtime) =>
           selectedCinemaIds.includes(showtime.cinema) &&
           selectedMovieIds.includes(showtime.movie) &&
-          selectedShowTimeDubTypes.includes(showtime.dubType),
+          selectedShowTimeDubTypes.includes(
+            getShowTimeFilterDubType(showtime.dubType, showtime.language),
+          ),
       )
       .sortBy('startTime');
 
@@ -244,7 +249,11 @@ export default class CinemaDb extends Dexie {
       .aboveOrEqual(startDate)
       .and((showtime) => selectedCinemaIds.includes(showtime.cinema))
       .and((showtime) => selectedMovieIds.includes(showtime.movie))
-      .and((showtime) => selectedShowTimeDubTypes.includes(showtime.dubType))
+      .and((showtime) =>
+        selectedShowTimeDubTypes.includes(
+          getShowTimeFilterDubType(showtime.dubType, showtime.language),
+        ),
+      )
       .until(() => keyCount === visibleDays)
       .eachKey((key) => {
         if (key instanceof Date) {

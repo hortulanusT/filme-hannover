@@ -33,17 +33,22 @@ namespace backend.Helpers
 			new(ShowTimeLanguage.Hindi, ["hindi"], ["hind", "hin"], ["HI", "HIN"]),
 			new(ShowTimeLanguage.Polish, ["polnisch", "polish"], ["poln", "pol"], ["PL", "POL"]),
 			new(ShowTimeLanguage.Arabic, ["arabisch", "arabic"], ["arab"], ["AR", "ARA"]),
+			new(ShowTimeLanguage.Swedish, ["schwedisch", "swedish"], ["schwed"], ["SV", "SWE"]),
+			new(ShowTimeLanguage.Catalan, ["katalanisch", "catalan"], ["kat"], ["CA", "CAT"]),
+			new(ShowTimeLanguage.Chinese, ["chinesisch", "chinese", "kantonesisch", "cantonese", "mandarin"], ["chin", "kant", "mand"], ["ZH", "CN", "ZHO", "CHI"]),
+			new(ShowTimeLanguage.Dutch, ["niederländisch", "dutch"], ["niederl", "niedrl", "holl"], ["NL", "NLD", "DUT"]),
+			// CineStar uses ISO 639, so UK is Ukrainian and not the United Kingdom.
+			new(ShowTimeLanguage.Ukrainian, ["ukrainisch", "ukrainian"], ["ukr"], ["UK", "UKR"]),
 			new(ShowTimeLanguage.Other,
-				["andere", "verschiedene", "afrikaans", "albanisch", "armenisch", "baskisch", "bengalisch", "bosnisch", "bulgarisch", "chinesisch", "chinese",
+				["andere", "verschiedene", "afrikaans", "albanisch", "armenisch", "baskisch", "bengalisch", "bosnisch", "bulgarisch",
 				"estnisch", "farsi", "filipino", "finnisch", "flämisch", "georgisch", "griechisch", "greek", "hebräisch", "hebrew", "indonesisch", "isländisch",
-				"jiddisch", "kantonesisch", "katalanisch", "kroatisch", "kurdisch", "lettisch", "litauisch", "malayalam", "mandarin", "mongolisch",
-				"niederländisch", "dutch", "norwegisch", "norwegian", "persisch", "persian", "portugiesisch", "portuguese", "punjabi", "rumänisch", "romanian",
-				"schwedisch", "swedish", "schweizerdeutsch", "serbisch", "slowakisch", "slowenisch", "tagalog", "tamil", "telugu", "thailändisch", "thai",
-				"tschechisch", "czech", "ukrainisch", "ukrainian", "ungarisch", "hungarian", "urdu", "vietnamesisch", "vietnamese"],
-				["chin", "div", "finn", "fläm", "georg", "griech", "hebr", "holl", "isl", "kant", "kat", "kurd", "mand", "niederl", "niedrl", "norw", "pers", "port",
-				"rum", "schwed", "serb", "tschech", "ukr", "ung", "versch", "vietn"],
-				// CineStar uses ISO 639, so UK is Ukrainian and not the United Kingdom.
-				["UK", "UKR", "XX"]),
+				"jiddisch", "kroatisch", "kurdisch", "lettisch", "litauisch", "malayalam", "mongolisch",
+				"norwegisch", "norwegian", "persisch", "persian", "portugiesisch", "portuguese", "punjabi", "rumänisch", "romanian",
+				"schweizerdeutsch", "serbisch", "slowakisch", "slowenisch", "tagalog", "tamil", "telugu", "thailändisch", "thai",
+				"tschechisch", "czech", "ungarisch", "hungarian", "urdu", "vietnamesisch", "vietnamese"],
+				["div", "finn", "fläm", "georg", "griech", "hebr", "isl", "kurd", "norw", "pers", "port",
+				"rum", "serb", "tschech", "ung", "versch", "vietn"],
+				["XX"]),
 		];
 
 		private static readonly TimeSpan _regexTimeout = TimeSpan.FromSeconds(1);
@@ -119,6 +124,11 @@ namespace backend.Helpers
 				ShowTimeLanguage.Hindi => "Hindi",
 				ShowTimeLanguage.Polish => "Polnisch",
 				ShowTimeLanguage.Arabic => "Arabisch",
+				ShowTimeLanguage.Swedish => "Schwedisch",
+				ShowTimeLanguage.Catalan => "Katalanisch",
+				ShowTimeLanguage.Chinese => "Chinesisch",
+				ShowTimeLanguage.Dutch => "Niederländisch",
+				ShowTimeLanguage.Ukrainian => "Ukrainisch",
 				ShowTimeLanguage.Other => "Andere",
 				_ => "Unbekannt",
 			};
@@ -193,7 +203,8 @@ namespace backend.Helpers
 		}
 
 		/// <summary>
-		/// Makes sure that the version and language of a showtime are consistent.
+		/// Makes sure that the version and language of a showtime are consistent. An original version in German is kept as it
+		/// is, to be able to tell German movies from dubbed ones. The frontend lists them with the regular showings.
 		/// </summary>
 		/// <param name="dubType">The detected type.</param>
 		/// <param name="language">The detected language, null if there is none.</param>
@@ -203,8 +214,6 @@ namespace backend.Helpers
 			{
 				// Without any further information a showing is in German
 				(ShowTimeDubType.Regular, null) => (ShowTimeDubType.Regular, ShowTimeLanguage.German),
-				// The original version of a German movie is just a regular showing
-				(ShowTimeDubType.OriginalVersion, ShowTimeLanguage.German) => (ShowTimeDubType.Regular, ShowTimeLanguage.German),
 				// Movies are only dubbed in German, so everything else has to be the original version
 				(ShowTimeDubType.Regular, not ShowTimeLanguage.German and not ShowTimeLanguage.Unknown) => (ShowTimeDubType.OriginalVersion, language.Value),
 				// It's an original version, but we don't know the language. It's most likely not German.

@@ -1,8 +1,14 @@
 import html from './event-item.component.tpl';
 import css from './event-item.component.css?inline';
 import { EventData } from '../../models/EventData';
-import { getShowTimeDubTypeAttributeString as getShowTimeDubTypeAttributeString } from '../../models/ShowTimeDubType';
-import { getShowTimeLanguageString } from '../../models/ShowTimeLanguage';
+import {
+  getShowTimeDubTypeAttributeString,
+  ShowTimeDubType,
+} from '../../models/ShowTimeDubType';
+import {
+  getShowTimeLanguageString,
+  ShowTimeLanguage,
+} from '../../models/ShowTimeLanguage';
 const styleSheet = new CSSStyleSheet();
 styleSheet.replaceSync(css);
 
@@ -109,7 +115,13 @@ export default class EventItemElement extends HTMLElement {
     item.setAttribute('time', event.startTime.toISOString());
     item.setAttribute('title', event.title);
     const typeString = getShowTimeDubTypeAttributeString(event.dubType);
-    const languageString = getShowTimeLanguageString(event.language);
+    // A regular showing is in German anyway, so only mention it for the others
+    const isRegularGerman =
+      event.dubType === ShowTimeDubType.Regular &&
+      event.language === ShowTimeLanguage.German;
+    const languageString = isRegularGerman
+      ? ''
+      : getShowTimeLanguageString(event.language);
     const suffixString = EventItemElement.BuildSuffixString(
       typeString,
       languageString,

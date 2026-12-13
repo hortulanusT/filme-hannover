@@ -11,6 +11,12 @@ export enum ShowTimeLanguage {
   Korean = 9,
   Hindi = 10,
   Polish = 11,
+  Arabic = 12,
+  Swedish = 13,
+  Catalan = 14,
+  Chinese = 15,
+  Dutch = 16,
+  Ukrainian = 17,
   Other = 254,
   Unknown = -1,
 }
@@ -19,6 +25,8 @@ export function getShowTimeLanguageString(
   showTimeLanguage: ShowTimeLanguage,
 ): string {
   switch (showTimeLanguage) {
+    case ShowTimeLanguage.German:
+      return 'Deutsch';
     case ShowTimeLanguage.English:
       return 'Englisch';
     case ShowTimeLanguage.Danish:
@@ -41,6 +49,18 @@ export function getShowTimeLanguageString(
       return 'Hindi';
     case ShowTimeLanguage.Polish:
       return 'Polnisch';
+    case ShowTimeLanguage.Arabic:
+      return 'Arabisch';
+    case ShowTimeLanguage.Swedish:
+      return 'Schwedisch';
+    case ShowTimeLanguage.Catalan:
+      return 'Katalanisch';
+    case ShowTimeLanguage.Chinese:
+      return 'Chinesisch';
+    case ShowTimeLanguage.Dutch:
+      return 'Niederländisch';
+    case ShowTimeLanguage.Ukrainian:
+      return 'Ukrainisch';
     case ShowTimeLanguage.Other:
       return 'Andere';
   }
