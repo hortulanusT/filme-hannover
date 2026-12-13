@@ -137,11 +137,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 			// Sanitize the string
 			detailString = detailString.ReplaceLineEndings().Replace("\t", "").Trim();
 
-			// Replace the uncommon dt. OV with nothing as we assume German by default and OV is the exception
-			detailString = detailString.Replace("dt. OV", "");
-
-			var dubType = ShowTimeHelper.GetDubType(detailString);
-			var language = ShowTimeHelper.GetLanguage(detailString);
+			var (dubType, language) = ShowTimeHelper.GetVersion(detailString);
 			var rating = MovieHelper.GetRatingMatch(detailString);
 
 			return (dubType, language, rating);

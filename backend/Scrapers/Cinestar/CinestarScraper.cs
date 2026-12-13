@@ -19,6 +19,7 @@ internal sealed class CinestarScraper : IScraper
 		HasShop = true,
 	};
 
+	private const string _languagePrefix = "LANG_";
 	private readonly Uri _apiBaseUri = new("https://www.cinestar.de/api/cinema/24/show");
 	private readonly Uri _shopUrlTemplate = new("https://webticketing3.cinestar.de/?cinemaId=38823&google_analytics=false");
 	private readonly ShowTimeService _showTimeService;
@@ -86,11 +87,9 @@ internal sealed class CinestarScraper : IScraper
 
 	private async Task ProcessShowTimeAsync(Movie movie, CinestarShowtime cinestarShowtime)
 	{
-		var firstLangAttribute = cinestarShowtime.Attributes.FirstOrDefault(e => e.StartsWith("LANG_"), "DE");
-		firstLangAttribute = firstLangAttribute.Replace("LANG_", string.Empty);
-		var language = ShowTimeHelper.GetLanguage(firstLangAttribute);
-
-		var type = GetShowTimeDubType(cinestarShowtime.Attributes);
+		var (type, language) = ShowTimeHelper.NormalizeVersion(
+			GetShowTimeDubType(cinestarShowtime.Attributes),
+			GetShowTimeLanguage(cinestarShowtime.Attributes));
 
 		var dateTimeString = cinestarShowtime.Datetime.Replace("UTC", string.Empty).Replace("CET", "+1").Replace("CEST", "+2").Trim();
 		var dateTime = DateTime.Parse(dateTimeString, CultureInfo.CurrentCulture);
@@ -110,13 +109,29 @@ internal sealed class CinestarScraper : IScraper
 		await _showTimeService.CreateAsync(showTime);
 	}
 
+	private static ShowTimeLanguage? GetShowTimeLanguage(List<string> attributes)
+	{
+		// The first language is the spoken one. LANG_ALL is not a language, but a marker for showings in a foreign language.
+		var languageCode = attributes.Find(e => e.StartsWith(_languagePrefix, StringComparison.OrdinalIgnoreCase)
+			&& !e.Equals("LANG_ALL", StringComparison.OrdinalIgnoreCase));
+		return languageCode is null ? null : ShowTimeHelper.GetLanguageFromCode(languageCode[_languagePrefix.Length..]);
+	}
+
 	private static ShowTimeDubType GetShowTimeDubType(List<string> attributes)
 	{
-		if (attributes.Contains("OmU", StringComparer.CurrentCultureIgnoreCase))
+		// Depending on the showtime the version is set with or without the prefix
+		bool HasVersion(string version) => attributes.Contains(version, StringComparer.OrdinalIgnoreCase)
+			|| attributes.Contains("AUDIO_" + version, StringComparer.OrdinalIgnoreCase);
+
+		if (HasVersion("OmeU"))
+		{
+			return ShowTimeDubType.SubtitledEnglish;
+		}
+		else if (HasVersion("OmU"))
 		{
 			return ShowTimeDubType.Subtitled;
 		}
-		else if (attributes.Contains("OV", StringComparer.CurrentCultureIgnoreCase))
+		else if (HasVersion("OV"))
 		{
 			return ShowTimeDubType.OriginalVersion;
 		}
@@ -130,7 +145,7 @@ internal sealed class CinestarScraper : IScraper
 		{
 			title = title.Replace(eventTitle, string.Empty, StringComparison.CurrentCultureIgnoreCase);
 		}
-		return title.Trim();
+		return ShowTimeHelper.RemoveVersion(title);
 	}
 
 	private async Task<IEnumerable<CinestarMovie>> GetMovieListAsync()

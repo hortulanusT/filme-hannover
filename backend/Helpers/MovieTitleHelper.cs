@@ -91,8 +91,7 @@ internal static partial class MovieTitleHelper
 
 		title = ReplaceParenthesisAttributeRegex().Replace(title, " ");
 
-		title = title.Replace(" OmU ", "", StringComparison.CurrentCultureIgnoreCase).Trim();
-		title = title.Replace(" OV ", "", StringComparison.CurrentCultureIgnoreCase).Trim();
+		title = ShowTimeHelper.RemoveVersion(title);
 
 		// Avoid adding movies with only uppercase letters, as this is usually a sign of a bad title. Make them title case instead.
 		var upperCaseRatio = title.Count(c => char.IsLetter(c) && char.IsUpper(c)) / (double)title.Length;

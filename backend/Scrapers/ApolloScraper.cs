@@ -5,11 +5,10 @@ using backend.Scrapers;
 using backend.Services;
 using HtmlAgilityPack;
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace backend.Scrapers.FilmkunstKinos;
 
-public partial class ApolloScraper : IScraper
+public class ApolloScraper : IScraper
 {
     private readonly Cinema _cinema = new()
     {
@@ -27,7 +26,6 @@ public partial class ApolloScraper : IScraper
     private readonly ShowTimeService _showTimeService;
     private readonly MovieService _movieService;
     private readonly CinemaService _cinemaService;
-    private const string _titleRegexString = @"^(.*) [-––\u0096] (.*\.?) (OmU|OV).*$";
     private const string _dateFormat = "dd.MM.yyyy";
     private const string _vorschauTableNodeSelector = "//table[@class='vorschau']";
     private const string _tableRowNodesSelector = ".//tr";
@@ -60,32 +58,14 @@ public partial class ApolloScraper : IScraper
         return titleNode;
     }
 
-    private static (string, ShowTimeDubType?, ShowTimeLanguage?) GetMovieDetailsFromTitle(HtmlNode titleNode)
+    /// <summary>
+    /// Gets the note below the title, e.g. "OmU-Nachtstudio – engl. OmU". It's the only text that is specific
+    /// to a single showtime, as the same movie is often shown both dubbed and in its original version.
+    /// </summary>
+    private static string GetNote(HtmlNode movieNode)
     {
-        var title = titleNode.InnerText;
-        var titleRegex = TitleRegex().Match(title);
-
-        if (titleRegex.Success)
-        {
-            title = titleRegex.Groups[1].Value;
-            var language = ShowTimeHelper.GetLanguage(titleRegex.Groups[2].Value);
-            var type = ShowTimeHelper.GetDubType(titleRegex.Groups[3].Value);
-            return (title, type, language);
-        }
-        return (title, null, null);
-    }
-
-    private static (ShowTimeDubType, ShowTimeLanguage) GetMovieDetailsFromDescription(string? description)
-    {
-        var type = ShowTimeDubType.Regular;
-        var language = ShowTimeLanguage.German;
-        if (description is null) return (type, language);
-        type = ShowTimeHelper.GetDubType(description);
-        if (type != ShowTimeDubType.Regular)
-        {
-            language = ShowTimeHelper.GetLanguage(description);
-        }
-        return (type, language);
+        var noteNodes = movieNode.ChildNodes.SkipWhile(e => e.Name != "a").Skip(1);
+        return string.Join(' ', noteNodes.Select(e => e.InnerText));
     }
 
     public async Task ScrapeAsync()
@@ -111,14 +91,14 @@ public partial class ApolloScraper : IScraper
                 if (titleNode is null) continue;
                 var (movieUrl, description) = await GetMovieDescriptionAsync(titleNode);
 
-                var (title, type, language) = GetMovieDetailsFromTitle(titleNode);
-                (type, language) = GetMovieDetailsFromDescription(description);
+                var title = ShowTimeHelper.RemoveVersion(titleNode.InnerText);
+                var (type, language) = ShowTimeHelper.GetVersion(GetNote(movieNode), titleNode.InnerText, description);
                 Movie movie = await ProcessMovieAsync(title, description);
                 var showDateTime = GetShowDateTime(date, movieNode);
                 if (showDateTime == null) continue;
 
                 var specialEventTitle = GetSpecialEventTitle(movieNode);
-                await ProcessShowTimeAsync(movie, specialEventTitle, showDateTime.Value, type.Value, language.Value, movieUrl);
+                await ProcessShowTimeAsync(movie, specialEventTitle, showDateTime.Value, type, language, movieUrl);
             }
 } catch {};
         }
@@ -204,7 +184,4 @@ public partial class ApolloScraper : IScraper
             return null;
         return new DateTime(date.Year, date.Month, date.Day, time.Hour, time.Minute, 0, DateTimeKind.Local);
     }
-
-    [GeneratedRegex(_titleRegexString)]
-    private static partial Regex TitleRegex();
 }
