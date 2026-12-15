@@ -1,0 +1,106 @@
+﻿using backend.Helpers;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using TMDbLib.Client;
+using TMDbLib.Objects.Movies;
+using TMDbLib.Objects.Search;
+
+namespace backend.Services;
+
+/// <summary>
+/// Finds movies on TMDb.
+/// </summary>
+public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions> appOptions) : IDisposable
+{
+	private const string _searchLanguage = "de-DE";
+	private static readonly string[] _titleLanguages = ["de", "en"];
+
+	/// <summary>
+	/// The number of hits of every search that are always checked, because the search also considers
+	/// alternative titles, which are not part of the search results.
+	/// </summary>
+	private const int _checkedSearchResults = 3;
+
+	private readonly TMDbClient _client = new(appOptions.Value.TmdbApiKey);
+	private readonly Dictionary<int, Movie?> _movies = [];
+
+	/// <summary>
+	/// Searches for a movie with different variants of its titles. Returns null if there is no or no clear match.
+	/// </summary>
+	public async Task<Movie?> FindMovieAsync(MovieIdentity movie)
+	{
+		Dictionary<int, MovieCandidate> candidates = [];
+		var searchTerms = movie.Titles.SelectMany(MovieTitleComparer.GetSearchTerms).Distinct(StringComparer.OrdinalIgnoreCase);
+
+		foreach (var searchTerm in searchTerms)
+		{
+			foreach (var id in await SearchAsync(searchTerm, movie))
+			{
+				if (!candidates.ContainsKey(id) && await GetMovieAsync(id) is { } details)
+				{
+					candidates.Add(id, GetCandidate(details));
+				}
+			}
+
+			if (candidates.Values.Any(c => MovieMatcher.IsCertain(movie, c.Identity)))
+			{
+				break;
+			}
+		}
+
+		var match = MovieMatcher.FindBest(movie, candidates.Values, DateTime.Today);
+		logger.LogDebug("TMDb match for {Titles}: {Id}", string.Join(" | ", movie.Titles), match?.Id);
+		return match is null ? null : await GetMovieAsync(match.Id);
+	}
+
+	public async Task<Movie?> GetMovieAsync(int id)
+	{
+		if (!_movies.TryGetValue(id, out var movie))
+		{
+			movie = await _client.GetMovieAsync(id,
+												language: _searchLanguage,
+												extraMethods: MovieMethods.Videos | MovieMethods.AlternativeTitles | MovieMethods.Translations);
+			_movies.Add(id, movie);
+		}
+		return movie;
+	}
+
+	private async Task<IEnumerable<int>> SearchAsync(string searchTerm, MovieIdentity movie)
+	{
+		List<SearchMovie> results = [.. (await _client.SearchMovieAsync(searchTerm, language: _searchLanguage))?.Results ?? []];
+		if (movie.Year.HasValue)
+		{
+			// Short titles have too many hits, so the right one might be missing without the year.
+			results.AddRange((await _client.SearchMovieAsync(searchTerm, language: _searchLanguage, primaryReleaseYear: movie.Year.Value))?.Results ?? []);
+		}
+
+		return results
+			.Where((result, index) => index < _checkedSearchResults || HasFittingTitle(movie, result))
+			.Select(result => result.Id)
+			.Distinct();
+	}
+
+	private static bool HasFittingTitle(MovieIdentity movie, SearchMovie result)
+	{
+		return movie.Titles.Any(t => MovieTitleComparer.Compare(t, result.Title ?? string.Empty) is not TitleMatch.None
+			|| MovieTitleComparer.Compare(t, result.OriginalTitle ?? string.Empty) is not TitleMatch.None);
+	}
+
+	private static MovieCandidate GetCandidate(Movie movie)
+	{
+		var titles = new[] { movie.Title, movie.OriginalTitle }
+			.Concat(movie.AlternativeTitles?.Titles?.Select(t => t.Title) ?? [])
+			.Concat(movie.Translations?.Translations?.Where(t => _titleLanguages.Contains(t.Iso_639_1)).Select(t => t.Data?.Name) ?? [])
+			.OfType<string>()
+			.Where(t => !string.IsNullOrWhiteSpace(t))
+			.Distinct(StringComparer.OrdinalIgnoreCase);
+
+		return new MovieCandidate(
+			movie.Id,
+			new MovieIdentity([.. titles], movie.ReleaseDate?.Year, movie.Runtime > 0 ? movie.Runtime : null),
+			movie.ReleaseDate,
+			movie.Popularity ?? 0);
+	}
+
+	public void Dispose() => _client.Dispose();
+}

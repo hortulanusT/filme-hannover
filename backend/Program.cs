@@ -26,6 +26,7 @@ static void ConfigureServices(HostApplicationBuilder builder)
 	builder.Services.AddOptions<AppOptions>().BindConfiguration(nameof(AppOptions)).ValidateOnStart();
 	builder.Services.AddScoped<CinemaService>();
 	builder.Services.AddScoped<MovieService>();
+	builder.Services.AddScoped<TmdbService>();
 	builder.Services.AddScoped<ShowTimeService>();
 
 	builder.Services.AddServicesByInterface<IScraper>();
