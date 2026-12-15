@@ -32,10 +32,10 @@ namespace backend.Helpers
 			new(ShowTimeLanguage.Korean, ["koreanisch", "korean"], ["kor", "korean"], ["KO", "KR", "KOR"]),
 			new(ShowTimeLanguage.Hindi, ["hindi"], ["hind", "hin"], ["HI", "HIN"]),
 			new(ShowTimeLanguage.Polish, ["polnisch", "polish"], ["poln", "pol"], ["PL", "POL"]),
-			new(ShowTimeLanguage.Arabic, ["arabisch", "arabic"], ["arab"], ["AR", "ARA"]),
+			new(ShowTimeLanguage.Arabic, ["arabisch", "arabic"], ["arab"], ["AR", "ARA", "ARAB"]),
 			new(ShowTimeLanguage.Swedish, ["schwedisch", "swedish"], ["schwed"], ["SV", "SWE"]),
 			new(ShowTimeLanguage.Catalan, ["katalanisch", "catalan"], ["kat"], ["CA", "CAT"]),
-			new(ShowTimeLanguage.Chinese, ["chinesisch", "chinese", "kantonesisch", "cantonese", "mandarin"], ["chin", "kant", "mand"], ["ZH", "CN", "ZHO", "CHI"]),
+			new(ShowTimeLanguage.Chinese, ["chinesisch", "chinese", "kantonesisch", "cantonese", "mandarinisch", "mandarinsch", "mandarin"], ["chin", "kant", "mand"], ["ZH", "CN", "ZHO", "CHI"]),
 			new(ShowTimeLanguage.Dutch, ["niederländisch", "dutch"], ["niederl", "niedrl", "holl"], ["NL", "NLD", "DUT"]),
 			// CineStar uses ISO 639, so UK is Ukrainian and not the United Kingdom.
 			new(ShowTimeLanguage.Ukrainian, ["ukrainisch", "ukrainian"], ["ukr"], ["UK", "UKR"]),
@@ -45,7 +45,7 @@ namespace backend.Helpers
 				"jiddisch", "kroatisch", "kurdisch", "lettisch", "litauisch", "malayalam", "mongolisch",
 				"norwegisch", "norwegian", "persisch", "persian", "portugiesisch", "portuguese", "punjabi", "rumänisch", "romanian",
 				"schweizerdeutsch", "serbisch", "slowakisch", "slowenisch", "tagalog", "tamil", "telugu", "thailändisch", "thai",
-				"tschechisch", "czech", "ungarisch", "hungarian", "urdu", "vietnamesisch", "vietnamese"],
+				"tschechisch", "czech", "ungarisch", "hungarian", "urdu", "vietnamesisch", "vietnamese", "yoruba"],
 				["div", "finn", "fläm", "georg", "griech", "hebr", "isl", "kurd", "norw", "pers", "port",
 				"rum", "serb", "tschech", "ung", "versch", "vietn"],
 				["XX"]),
@@ -214,7 +214,8 @@ namespace backend.Helpers
 			{
 				// Without any further information a showing is in German
 				(ShowTimeDubType.Regular, null) => (ShowTimeDubType.Regular, ShowTimeLanguage.German),
-				// Movies are only dubbed in German, so everything else has to be the original version
+				// Movies are usually only dubbed in German, so everything else should be the original version.
+				// The ShowTimeService checks this again, once the movie is known.
 				(ShowTimeDubType.Regular, not ShowTimeLanguage.German and not ShowTimeLanguage.Unknown) => (ShowTimeDubType.OriginalVersion, language.Value),
 				// It's an original version, but we don't know the language. It's most likely not German.
 				_ => (dubType, language ?? ShowTimeLanguage.Unknown),

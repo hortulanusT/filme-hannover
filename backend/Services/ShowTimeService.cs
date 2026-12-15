@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace backend.Services;
 
-public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeService> logger) : DataServiceBase<ShowTime>(context, logger)
+public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeService> logger, MovieService movieService) : DataServiceBase<ShowTime>(context, logger)
 {
 	public override async Task<ShowTime> CreateAsync(ShowTime showTime)
 	{
@@ -16,6 +16,8 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 			logger.LogWarning("Attempted to process an expired ShowTime for '{Movie}' at {Time}. Returning the original entry.", showTime.Movie.DisplayName, showTime.StartTime);
 			return showTime;
 		}
+
+		await RemoveWrongOriginalVersionAsync(showTime);
 
 		// Check if the showtime is already in the database. Ids, Cinema and Time are not enough to uniquely identify a showtime.
 		var existingShowTime = await Context.ShowTime.FirstOrDefaultAsync(s => s.StartTime == showTime.StartTime
@@ -36,6 +38,20 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 		}
 
 		return showTime;
+	}
+
+	/// <summary>
+	/// Some cinemas list every showing in a foreign language as OV, even if the movie is dubbed, e.g. "Ice Age" in Ukrainian.
+	/// German is skipped, because it's the default of the scrapers.
+	/// </summary>
+	private async Task RemoveWrongOriginalVersionAsync(ShowTime showTime)
+	{
+		if (showTime.DubType is ShowTimeDubType.OriginalVersion
+			&& showTime.Language is not (ShowTimeLanguage.German or ShowTimeLanguage.Unknown or ShowTimeLanguage.Other)
+			&& await movieService.IsDubbedAsync(showTime.Movie, showTime.Language))
+		{
+			showTime.DubType = ShowTimeDubType.Regular;
+		}
 	}
 
 	public async Task<ShowTime?> FindSimilarShowTime(Cinema cinema, DateTime startTime, string movieTitle, TimeSpan tolerance)

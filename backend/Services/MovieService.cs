@@ -161,6 +161,34 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	}
 
 	/// <summary>
+	/// Checks if a movie is dubbed in the given language, i.e. it's neither the original language nor one of the languages
+	/// spoken in the movie. Both have to be checked, e.g. the original language of "The Fifth Element" is French on TMDb,
+	/// but the movie is in English.
+	/// </summary>
+	/// <returns>True if the movie is dubbed, false if it isn't or if TMDb doesn't have enough information.</returns>
+	public async Task<bool> IsDubbedAsync(Movie movie, ShowTimeLanguage language)
+	{
+		if (!movie.TmdbId.HasValue)
+		{
+			return false;
+		}
+
+		try
+		{
+			var tmdbMovieDetails = await tmdbService.GetMovieAsync(movie.TmdbId.Value);
+			var spokenLanguages = tmdbMovieDetails?.SpokenLanguages?.Select(l => l.Iso_639_1).OfType<string>().ToList() ?? [];
+			return spokenLanguages.Count > 0
+				&& spokenLanguages.Append(tmdbMovieDetails!.OriginalLanguage ?? string.Empty)
+					.All(code => ShowTimeHelper.GetLanguageFromCode(code) != language);
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error querying TMDb for the spoken languages of movie {Movie}", movie);
+			return false;
+		}
+	}
+
+	/// <summary>
 	/// Checks if the runtime of a movie is an actual value. Zero means "unknown" and
 	/// the average runtime is only a placeholder for movies without a known runtime.
 	/// </summary>
