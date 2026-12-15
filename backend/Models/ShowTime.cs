@@ -24,7 +24,8 @@ public class ShowTime
         var typeString = ShowTimeHelper.GetTypeName(DubType);
         var languageString = ShowTimeHelper.GetLanguageName(Language);
 
-        return $"({typeString}/{languageString})";
+        // Showings dubbed in another language don't have a type
+        return typeString.Length == 0 ? $"({languageString})" : $"({typeString}/{languageString})";
     }
 
     public override string ToString()
