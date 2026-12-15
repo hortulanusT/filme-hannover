@@ -1,6 +1,7 @@
 ﻿using backend.Helpers;
 using backend.Models;
 using backend.Services;
+using HtmlAgilityPack;
 using Microsoft.Extensions.Logging;
 using Schema.NET;
 
@@ -81,7 +82,7 @@ internal abstract class SchemaOrgScraper(ILogger logger, Cinema cinema, CinemaSe
 	{
 		var startTime = musicEvent.StartDate.Value2.FirstOrDefault();
 		var endTime = musicEvent.EndDate.Value2.FirstOrDefault();
-		var displayName = musicEvent.Name.FirstOrDefault();
+		var displayName = HtmlEntity.DeEntitize(musicEvent.Name.FirstOrDefault());
 		if (string.IsNullOrEmpty(displayName) && !startTime.HasValue)
 		{
 			return;
