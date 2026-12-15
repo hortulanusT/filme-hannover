@@ -10,4 +10,6 @@ export default class Movie extends Entity<CinemaDb> {
   rating!: MovieRating;
   /** ISO 639-1 code, null if it's unknown */
   originalLanguage!: string | null;
+  /** null if there is no match on TMDb */
+  tmdbId!: number | null;
 }
