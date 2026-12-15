@@ -47,12 +47,21 @@
   align-self: flex-start;
   height: 1.5em;
   width: 1.5em;
-  padding: 0.15em;
+  padding: 0.2em;
+  font-size: inherit;
   border: none;
   border-radius: 4px;
   background: none;
   color: var(--light-text);
   cursor: pointer;
+  position: relative;
+}
+
+/* A bigger area for touch screens, without making the line higher */
+.calendar::after {
+  content: '';
+  position: absolute;
+  inset: -0.2em -0.4em;
 }
 
 .calendar[hidden] {
