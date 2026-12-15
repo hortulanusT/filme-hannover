@@ -87,8 +87,9 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 				continue;
 			}
 
-			var (dubType, language, rating) = GetShowTimeDetails(eventPage);
-			var movie = await ProcessMovie(eventJson, rating);
+			var details = GetDetailString(eventPage);
+			var (dubType, language, rating) = GetShowTimeDetails(details);
+			var movie = await ProcessMovie(eventJson, details, rating);
 			await ProcessShowTime(eventJson, movie, readMoreHref, dubType, language);
 		}
 	}
@@ -113,18 +114,23 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		await showTimeService.CreateAsync(showTime);
 	}
 
-	private async Task<Movie> ProcessMovie(EventDetailJson eventJson, MovieRating rating = MovieRating.Unknown)
+	private async Task<Movie> ProcessMovie(EventDetailJson eventJson, string details, MovieRating rating = MovieRating.Unknown)
 	{
 		var movieTitle = GetMovieTitle(eventJson);
 		var movie = new Movie()
 		{
 			DisplayName = movieTitle,
 			// hannover.de does not provide the actual end time of a screening, so no
-			// meaningful runtime can be derived from the event dates. The runtime is
-			// taken from TMDb instead, if a match is found.
-			Runtime = TimeSpan.Zero,
+			// meaningful runtime can be derived from the event dates. It's only part of
+			// the details, e.g. "Spike Jonze, USA 2013, 126 Min.". If it's missing there,
+			// the runtime is taken from TMDb, if a match is found.
+			Runtime = MovieHelper.GetRuntime(details),
 			Rating = rating,
 		};
+		if (int.TryParse(YearRegex().Match(details).Groups[1].Value, out var year))
+		{
+			movie.SetReleaseDateFromYear(year);
+		}
 		movie = await movieService.CreateAsync(movie);
 		await cinemaService.AddMovieToCinemaAsync(movie, cinema);
 		return movie;
@@ -176,16 +182,17 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		};
 	}
 
-	private static (ShowTimeDubType, ShowTimeLanguage, MovieRating) GetShowTimeDetails(HtmlDocument eventPage)
+	private static string GetDetailString(HtmlDocument eventPage)
 	{
-		var eventDetailElement = eventPage.DocumentNode.SelectSingleNode(_eventPageDetailSelector);
-		var detailString = eventDetailElement?.InnerText;
+		var detailString = eventPage.DocumentNode.SelectSingleNode(_eventPageDetailSelector)?.InnerText ?? string.Empty;
+		// Sanitize the string
+		return detailString.ReplaceLineEndings().Replace("\t", "").Trim();
+	}
 
+	private static (ShowTimeDubType, ShowTimeLanguage, MovieRating) GetShowTimeDetails(string detailString)
+	{
 		if (!string.IsNullOrWhiteSpace(detailString))
 		{
-			// Sanitize the string
-			detailString = detailString.ReplaceLineEndings().Replace("\t", "").Trim();
-
 			var (dubType, language) = ShowTimeHelper.GetVersion(detailString);
 			var rating = MovieHelper.GetRatingMatch(detailString);
 
@@ -196,6 +203,9 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 
 	[GeneratedRegex(@"\d{1,2}.\d{2}\s*Uhr:\s*(.*)")]
 	private static partial Regex TitleRegex();
+
+	[GeneratedRegex(@"\b(19\d{2}|20\d{2})\s*,")]
+	private static partial Regex YearRegex();
 
 	private async Task<HtmlDocument?> GetEventElementsAsync()
 	{
