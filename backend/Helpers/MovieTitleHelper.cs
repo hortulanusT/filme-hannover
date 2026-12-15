@@ -58,6 +58,15 @@ internal static partial class MovieTitleHelper
 		{
 			return tmdbMovieDetails.OriginalTitle.NormalizeDashes().NormalizeQuotes();
 		}
+
+		// There can be several German titles, so prefer the one the cinema uses.
+		tmdbTitle = tmdbMovieDetails.AlternativeTitles.Titles.Find(e => e.Iso_3166_1.Equals("DE", StringComparison.OrdinalIgnoreCase)
+			&& MovieTitleComparer.Compare(e.Title ?? string.Empty, title) is TitleMatch.Exact)?.Title;
+		if (tmdbTitle is not null)
+		{
+			return tmdbTitle.Equals(title, StringComparison.OrdinalIgnoreCase) ? title : tmdbTitle;
+		}
+
 		tmdbTitle = GetAlternativeTitle(tmdbMovieDetails, "DE");
 		if (tmdbTitle is not null)
 		{

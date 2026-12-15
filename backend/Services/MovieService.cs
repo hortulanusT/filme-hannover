@@ -4,17 +4,13 @@ using backend.Helpers;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using System.Text.RegularExpressions;
-using TMDbLib.Client;
 
 namespace backend.Services;
 
-public sealed partial class MovieService(DatabaseContext context, ILogger<MovieService> logger, IOptions<AppOptions> appOptions) : DataServiceBase<Movie>(context, logger)
+public sealed partial class MovieService(DatabaseContext context, ILogger<MovieService> logger, TmdbService tmdbService) : DataServiceBase<Movie>(context, logger)
 {
-	private readonly TMDbClient _tmdbClient = new(appOptions.Value.TmdbApiKey);
 	private static readonly Uri _tmdbPosterBaseUrl = new("https://image.tmdb.org/t/p/w500");
-	private const string _tmdbSearchLanguageDE = "de-DE";
 	private static readonly Uri _youtubeVideoBaseUrl = new("https://www.youtube.com/watch?v=");
 	private const string _tmdbVideoTypeConst = "Trailer";
 	private const string _tmdbVideoPlatformConst = "YouTube";
@@ -97,51 +93,40 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			return await query.FirstOrDefaultAsync(m => m.TmdbId == movie.TmdbId);
 		}
 
-		foreach (var alias in movie.Aliases)
-		{
-			query = query.Where(m => m.Aliases.Any(a => a.Equals(alias)));
-		}
+		var identity = GetIdentity(movie);
+		var movies = await query.ToListAsync();
+		return movies.Find(m => MovieMatcher.IsSameMovie(identity, GetIdentity(m)));
+	}
 
-		if (movie.ReleaseDate.HasValue)
-		{
-			query = query.Where(m => m.ReleaseDate == movie.ReleaseDate);
-		}
-
-		var result = await query.FirstOrDefaultAsync();
-		if (result is not null)
-		{
-			return result;
-		}
-
-		List<KeyValuePair<Movie, double>> similiarMovies = [];
-
-		foreach (var alias in movie.Aliases)
-		{
-			var movies = Context.Aliases.Include(e => e.Movie).AsEnumerable().Select(a => new KeyValuePair<Movie, double>(a.Movie, a.Value.MatchPercentage(movie.DisplayName, true))).Where(e => e.Value > 0.9);
-			similiarMovies.AddRange(movies);
-		}
-
-		return similiarMovies.OrderByDescending(e => e.Value).FirstOrDefault().Key;
+	/// <summary>
+	/// Collects everything that helps to identify a movie.
+	/// </summary>
+	private static MovieIdentity GetIdentity(Movie movie)
+	{
+		var titles = movie.Aliases.Select(a => a.Value).Append(movie.DisplayName);
+		return new MovieIdentity(
+			[.. titles.SelectMany(t => new[] { MovieTitleComparer.Clean(t), t.Trim() }).Distinct(StringComparer.OrdinalIgnoreCase)],
+			movie.ReleaseDate?.Year ?? movie.Aliases.Select(a => MovieTitleComparer.GetYear(a.Value)).FirstOrDefault(y => y.HasValue),
+			HasKnownRuntime(movie) ? (int)movie.Runtime.TotalMinutes : null);
 	}
 
 	private async Task<Movie> QueryTmdbAsync(Movie movie, bool guessHarder = true)
 	{
 		try
 		{
-			var tmdbResult = (await _tmdbClient.SearchMovieAsync(movie.DisplayName,
-																language: _tmdbSearchLanguageDE,
-																primaryReleaseYear: movie.ReleaseDate?.Year ?? 0))?.Results?.FirstOrDefault();
-
-			if (tmdbResult is not null)
+			// Operas, sneak previews etc. are not on TMDb, but there are movies with the same title.
+			if (movie.Aliases.Any(a => MovieTitleComparer.IsEvent(a.Value)))
 			{
-				var tmdbMovieDetails = await _tmdbClient.GetMovieAsync(tmdbResult.Id,
-																	   language: _tmdbSearchLanguageDE,
-																	   extraMethods: TMDbLib.Objects.Movies.MovieMethods.Videos | TMDbLib.Objects.Movies.MovieMethods.AlternativeTitles);
+				return movie;
+			}
 
-				movie.TmdbId = tmdbResult.Id;
+			var tmdbMovieDetails = await tmdbService.FindMovieAsync(GetIdentity(movie));
+			if (tmdbMovieDetails is not null)
+			{
+				movie.TmdbId = tmdbMovieDetails.Id;
 				movie.OriginalLanguage = tmdbMovieDetails.OriginalLanguage;
-				movie.DisplayName = MovieTitleHelper.DetermineMovieTitle(movie.DisplayName, tmdbMovieDetails, guessHarder);
-				movie.PosterUrl = _tmdbPosterBaseUrl + tmdbResult.PosterPath;
+				movie.DisplayName = MovieTitleHelper.DetermineMovieTitle(MovieTitleComparer.Clean(movie.DisplayName), tmdbMovieDetails, guessHarder);
+				movie.PosterUrl = _tmdbPosterBaseUrl + tmdbMovieDetails.PosterPath;
 				movie.ReleaseDate = tmdbMovieDetails.ReleaseDate;
 				movie.Runtime = DetermineMovieLength(originalRuntime: movie.Runtime, tmdbRuntime: tmdbMovieDetails.Runtime);
 				movie.TrailerUrl = SelectTrailer(tmdbMovieDetails);
@@ -166,7 +151,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 
 		try
 		{
-			var tmdbMovieDetails = await _tmdbClient.GetMovieAsync(movie.TmdbId.Value);
+			var tmdbMovieDetails = await tmdbService.GetMovieAsync(movie.TmdbId.Value);
 			movie.OriginalLanguage = tmdbMovieDetails?.OriginalLanguage;
 		}
 		catch (Exception ex)
