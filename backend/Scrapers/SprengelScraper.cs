@@ -1,12 +1,14 @@
 ﻿using backend.Helpers;
 using backend.Models;
 using backend.Services;
+using HtmlAgilityPack;
 using Ical.Net.CalendarComponents;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace backend.Scrapers;
 
-public class SprengelScraper : IcalScraper, IScraper
+public partial class SprengelScraper : IcalScraper, IScraper
 {
 	private readonly Cinema _cinema = new()
 	{
@@ -23,7 +25,9 @@ public class SprengelScraper : IcalScraper, IScraper
 	private readonly CinemaService _cinemaService;
 	private readonly ShowTimeService _showTimeService;
 	private readonly MovieService _movieService;
-	private const string _icalLinkSelector = "//a[contains(@href, 'merke')]";
+	private const string _eventSelector = "//div[@class='veranstaltung']";
+	private const string _icalLinkSelector = ".//a[contains(@href, 'merke')]";
+	private const string _movieDetailsSelector = ".//dt/text()[contains(., 'Min.')]";
 	private const string _postData = "t%5Badvice%5D=daterange&t%5Brange%5D=currentmonth";
 
 	public SprengelScraper(MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService)
@@ -36,51 +40,72 @@ public class SprengelScraper : IcalScraper, IScraper
 
 	public async Task ScrapeAsync()
 	{
-		var icalUris = await GetICalUrisAsync();
-		foreach (var icalUri in icalUris)
+		var events = await GetEventsAsync();
+		foreach (var (icalUri, details) in events)
 		{
 			var calendar = await HttpHelper.GetCalendarAsync(icalUri);
 			if (calendar is null) continue;
 
 			foreach (var calendarEvent in calendar.Events)
 			{
-				var movie = await ProcessMovieAsync(calendarEvent);
+				var movie = await ProcessMovieAsync(calendarEvent, details);
 				if (movie is null) continue;
-				await ProcessShowTimeAsync(calendarEvent, movie);
+				await ProcessShowTimeAsync(calendarEvent, movie, details);
 			}
 		}
 	}
 
-	private async Task ProcessShowTimeAsync(CalendarEvent calendarEvent, Movie movie)
+	private async Task ProcessShowTimeAsync(CalendarEvent calendarEvent, Movie movie, IReadOnlyList<string> details)
 	{
 		var showTime = GetShowTimeFromCalendarEvent(calendarEvent, movie, _cinema);
 		if (showTime is null) return;
+		(showTime.DubType, showTime.Language) = ShowTimeHelper.GetVersion([.. details]);
 		await _showTimeService.CreateAsync(showTime);
 	}
 
-	private async Task<Movie?> ProcessMovieAsync(CalendarEvent calendarEvent)
+	private async Task<Movie?> ProcessMovieAsync(CalendarEvent calendarEvent, IReadOnlyList<string> details)
 	{
 		var movie = GetMovieFromCalendarEvent(calendarEvent);
 		if (movie is null) return null;
+
+		// An event can consist of several movies. Year and runtime of a single one don't fit in this case.
+		if (details.Count == 1)
+		{
+			movie.Runtime = MovieHelper.GetRuntime(details[0]);
+			if (int.TryParse(YearRegex().Match(details[0]).Groups[1].Value, out var year))
+			{
+				movie.SetReleaseDateFromYear(year);
+			}
+		}
+
 		movie = await _movieService.CreateAsync(movie);
 		await _cinemaService.AddMovieToCinemaAsync(movie, _cinema);
 		return movie;
 	}
 
-	private async Task<IEnumerable<Uri>> GetICalUrisAsync()
+	/// <summary>
+	/// Gets the links to the calendar files of all events and the details of their movies.
+	/// </summary>
+	private async Task<IEnumerable<(Uri ICalUri, IReadOnlyList<string> Details)>> GetEventsAsync()
 	{
 		var content = new StringContent(_postData, Encoding.UTF8, "application/x-www-form-urlencoded");
 		var doc = await HttpHelper.GetHtmlDocumentAsync(_dataUrl, content);
 
-		var icalLinkNodes = doc.DocumentNode.SelectNodes(_icalLinkSelector);
-		if (icalLinkNodes is null) return [];
-		var result = new List<Uri>();
-		foreach (var icalLinkNode in icalLinkNodes)
+		var eventNodes = doc.DocumentNode.SelectNodes(_eventSelector);
+		if (eventNodes is null) return [];
+		var result = new List<(Uri, IReadOnlyList<string>)>();
+		foreach (var eventNode in eventNodes)
 		{
-			var icalLink = icalLinkNode.GetAttributeValue("href", "");
-			result.Add(new Uri(_baseUri, icalLink));
+			var icalLink = eventNode.SelectSingleNode(_icalLinkSelector)?.GetAttributeValue("href", "");
+			if (string.IsNullOrEmpty(icalLink)) continue;
+
+			var details = eventNode.SelectNodes(_movieDetailsSelector)?.Select(e => HtmlEntity.DeEntitize(e.InnerText).Trim());
+			result.Add((new Uri(_baseUri, icalLink), [.. details ?? []]));
 		}
 
 		return result;
 	}
+
+	[GeneratedRegex(@"\b(19\d{2}|20\d{2})\s*,")]
+	private static partial Regex YearRegex();
 }
