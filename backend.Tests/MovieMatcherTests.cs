@@ -72,6 +72,8 @@ public class MovieMatcherTests
 	[InlineData("Dune: Part Three 'Early Fan Preview'", null, null, 1170608)]
 	[InlineData("Manhunter - Roter Drache - Best Of Cinema", null, null, 11454)]
 	[InlineData("Manhunter - Roter Drache: Final Cut", 1987, 119, 11454)]
+	// The "auch" is a mistake of the cinema, the runtime fits
+	[InlineData("Komplizinnen - Vernunft ist auch keine Lösung", null, 112, 1426809)]
 	[InlineData("King", null, 180, 1145110)]
 	[InlineData("Leto", null, 180, 502897)]
 	[InlineData(": Roland", null, null, 1599073)]
@@ -84,9 +86,12 @@ public class MovieMatcherTests
 	}
 
 	[Theory]
-	// A sequel, the additional "auch" is the only difference
-	[InlineData("Komplizinnen - Vernunft ist auch keine Lösung", null, 112)]
-	[InlineData("Komplizinnen - Vernunft ist auch keine Lösung", 2027, 112)]
+	// An additional word needs a fitting runtime and must not contradict the year
+	[InlineData("Komplizinnen - Vernunft ist auch keine Lösung", null, null)]
+	[InlineData("Komplizinnen - Vernunft ist auch keine Lösung", null, 90)]
+	[InlineData("Komplizinnen - Vernunft ist auch keine Lösung", 2031, 112)]
+	// Sequels
+	[InlineData("Komplizinnen 2 - Vernunft ist keine Lösung", null, 90)]
 	[InlineData("Angry Birds 3 - Der Film", 2027, 98)]
 	[InlineData("Berliner Philharmoniker: Silvesterkonzert 2026", null, null)]
 	// Other movies of a series
@@ -125,8 +130,8 @@ public class MovieMatcherTests
 	[Fact]
 	public void KeepsSequelsSeparate()
 	{
-		var first = Identity("Komplizinnen - Vernunft ist keine Lösung", 2027, 113);
-		var second = Identity("Komplizinnen - Vernunft ist auch keine Lösung", null, 112);
+		var first = Identity("Angry Birds 2 - Der Film", null, 97);
+		var second = Identity("Angry Birds 3 - Der Film", 2027, 98);
 
 		Assert.False(MovieMatcher.IsSameMovie(first, second));
 	}

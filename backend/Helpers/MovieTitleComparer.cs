@@ -10,13 +10,13 @@ namespace backend.Helpers;
 /// </summary>
 public enum TitleMatch
 {
-	/// <summary>Different titles, e.g. because of an additional word or number.</summary>
+	/// <summary>Different titles, e.g. because of an additional number.</summary>
 	None = 0,
 
 	/// <summary>Only a single word is the same, e.g. "Komplizinnen". Needs a lot more proof.</summary>
 	Word = 1,
 
-	/// <summary>Only a part is the same, e.g. because one title has a subtitle. Needs more proof.</summary>
+	/// <summary>Only a part is the same, e.g. because one title has a subtitle or an additional word. Needs more proof.</summary>
 	Partial = 2,
 
 	/// <summary>The same title with small differences, e.g. a typo or a missing article.</summary>
@@ -34,6 +34,7 @@ public static partial class MovieTitleComparer
 	private const int _minimumTypoLength = 6;
 	private const int _minimumDistinctiveWords = 3;
 	private const int _minimumDistinctiveLength = 12;
+	private const int _minimumWordsForAdditionalWord = 4;
 
 	private static readonly string[] _articles = ["der", "die", "das", "ein", "eine", "the", "a", "an"];
 	private static readonly string[] _conjunctions = ["und", "and"];
@@ -148,6 +149,11 @@ public static partial class MovieTitleComparer
 			return firstWithoutArticle.Length > 1 ? TitleMatch.Near : TitleMatch.Word;
 		}
 
+		if (HasAdditionalWord(firstWords, secondWords) || HasAdditionalWord(secondWords, firstWords))
+		{
+			return TitleMatch.Partial;
+		}
+
 		return CompareSegments(first, second);
 	}
 
@@ -214,6 +220,21 @@ public static partial class MovieTitleComparer
 			&& !different[0].First.Any(char.IsDigit)
 			&& !different[0].Second.Any(char.IsDigit)
 			&& Fastenshtein.Levenshtein.Distance(different[0].First, different[0].Second) == 1;
+	}
+
+	/// <summary>
+	/// Checks if a long title only has one more word than the other one, e.g. "Vernunft ist (auch) keine Lösung".
+	/// An additional number is most likely a sequel.
+	/// </summary>
+	private static bool HasAdditionalWord(string[] shortTitle, string[] longTitle)
+	{
+		if (shortTitle.Length < _minimumWordsForAdditionalWord || longTitle.Length != shortTitle.Length + 1)
+		{
+			return false;
+		}
+
+		var position = shortTitle.Zip(longTitle).TakeWhile(pair => pair.First == pair.Second).Count();
+		return !longTitle[position].Any(char.IsDigit) && shortTitle[position..].SequenceEqual(longTitle[(position + 1)..]);
 	}
 
 	private static string[] RemoveArticle(string[] words)
