@@ -1,5 +1,7 @@
 import html from './event-item.component.tpl';
 import css from './event-item.component.css?inline';
+import CalendarIcon from '@material-symbols/svg-400/outlined/calendar_add_on.svg?raw';
+import { createCalendarFile } from '../../services/CalendarFile';
 import { EventData } from '../../models/EventData';
 import { getShowTimeDubTypeAttributeString as getShowTimeDubTypeAttributeString } from '../../models/ShowTimeDubType';
 import { getShowTimeLanguageString } from '../../models/ShowTimeLanguage';
@@ -87,6 +89,40 @@ export default class EventItemElement extends HTMLElement {
     }
   }
 
+  /**
+   * Shows the button that adds the showing to a calendar.
+   */
+  private addCalendarButton(event: EventData) {
+    const buttonEl = this.shadow.safeQuerySelector('.calendar');
+    buttonEl.innerHTML = CalendarIcon;
+    buttonEl.setAttribute(
+      'aria-label',
+      `${event.title} in den Kalender eintragen`,
+    );
+    buttonEl.hidden = false;
+    buttonEl.addEventListener('click', (clickEvent) => {
+      // Wait for the swiper, it cancels the click if the list was dragged.
+      setTimeout(() => {
+        if (!clickEvent.defaultPrevented) {
+          this.downloadCalendarFile(event);
+        }
+      });
+    });
+  }
+
+  private downloadCalendarFile(event: EventData) {
+    const file = createCalendarFile(event, this.getAttribute('suffix') ?? '');
+    const url = URL.createObjectURL(file);
+    const linkEl = document.createElement('a');
+    linkEl.href = url;
+    linkEl.download = file.name;
+    linkEl.click();
+    // Some browsers need the file a bit longer than the click.
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 10_000);
+  }
+
   private static BuildSuffixString(dubType: string, language: string) {
     if (!dubType && !language) {
       return '';
@@ -115,6 +151,7 @@ export default class EventItemElement extends HTMLElement {
       languageString,
     );
     item.setAttribute('suffix', suffixString);
+    item.addCalendarButton(event);
     return item;
   }
 }
