@@ -51,6 +51,11 @@ export default class SwiperElement extends HTMLElement {
     this.clickPosition = { x: event.clientX, y: event.clientY };
   };
   private handleClick = (event: MouseEvent) => {
+    // Clicks with the keyboard have no position, so they can't be mistaken for dragging.
+    if (event.detail === 0) {
+      return;
+    }
+
     const clickPositionDiffX = Math.abs(this.clickPosition.x - event.clientX);
     const clickPositionDiffY = Math.abs(this.clickPosition.y - event.clientY);
 
