@@ -47,7 +47,7 @@ internal sealed class CinestarScraper : IScraper
 			var movie = await ProcessMovieAsync(cinestarMovie);
 			foreach (var cinestarShowTime in cinestarMovie.Showtimes)
 			{
-				await ProcessShowTimeAsync(movie, cinestarShowTime);
+				await ProcessShowTimeAsync(movie, cinestarShowTime, cinestarMovie.Title);
 			}
 		}
 	}
@@ -85,11 +85,17 @@ internal sealed class CinestarScraper : IScraper
 		return rating;
 	}
 
-	private async Task ProcessShowTimeAsync(Movie movie, CinestarShowtime cinestarShowtime)
+	private async Task ProcessShowTimeAsync(Movie movie, CinestarShowtime cinestarShowtime, string title)
 	{
 		var (type, language) = ShowTimeHelper.NormalizeVersion(
 			GetShowTimeDubType(cinestarShowtime.Attributes),
 			GetShowTimeLanguage(cinestarShowtime.Attributes));
+
+		// The attributes don't always tell apart German and English subtitles, but the title does, e.g. "Hadoota (arab. OmeU)".
+		if (type is ShowTimeDubType.Subtitled && ShowTimeHelper.GetVersion(title).DubType is ShowTimeDubType.SubtitledEnglish)
+		{
+			type = ShowTimeDubType.SubtitledEnglish;
+		}
 
 		var dateTimeString = cinestarShowtime.Datetime.Replace("UTC", string.Empty).Replace("CET", "+1").Replace("CEST", "+2").Trim();
 		var dateTime = DateTime.Parse(dateTimeString, CultureInfo.CurrentCulture);
