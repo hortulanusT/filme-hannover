@@ -22,7 +22,7 @@ public partial class ApolloScraper : IScraper
 
     public bool ReliableMetadata => false;
     private readonly Uri _dataUri = new("https://www.apollokino.de/?v=&mp=Vorschau");
-    private readonly List<string> _showsToIgnore = ["00010032", "spezialclub.de", "01000450"];
+    private readonly List<string> _showsToIgnore = ["00010032", "spezialclub.de", "01000450", "Geschlossen!"];
     private readonly List<string> _specialEventTitles = ["MonGay-Filmnacht", "WoMonGay"];
     private readonly ShowTimeService _showTimeService;
     private readonly MovieService _movieService;
