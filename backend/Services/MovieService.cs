@@ -46,6 +46,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		existingMovie = await FindMovieAsync(movie);
 		if (existingMovie is not null)
 		{
+			existingMovie.OriginalLanguage ??= movie.OriginalLanguage;
 			return existingMovie;
 		}
 
@@ -126,6 +127,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 																	   extraMethods: TMDbLib.Objects.Movies.MovieMethods.Videos | TMDbLib.Objects.Movies.MovieMethods.AlternativeTitles);
 
 				movie.TmdbId = tmdbResult.Id;
+				movie.OriginalLanguage = tmdbMovieDetails.OriginalLanguage;
 				movie.DisplayName = MovieTitleHelper.DetermineMovieTitle(movie.DisplayName, tmdbMovieDetails, guessHarder);
 				movie.PosterUrl = _tmdbPosterBaseUrl + tmdbResult.PosterPath;
 				movie.ReleaseDate = tmdbMovieDetails.ReleaseDate;

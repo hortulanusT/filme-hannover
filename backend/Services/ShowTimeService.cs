@@ -1,4 +1,5 @@
 ﻿using backend.Data;
+using backend.Helpers;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -16,6 +17,8 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 			logger.LogWarning("Attempted to process an expired ShowTime for '{Movie}' at {Time}. Returning the original entry.", showTime.Movie.DisplayName, showTime.StartTime);
 			return showTime;
 		}
+
+		AddOriginalLanguage(showTime);
 
 		// Check if the showtime is already in the database. Ids, Cinema and Time are not enough to uniquely identify a showtime.
 		var existingShowTime = await Context.ShowTime.FirstOrDefaultAsync(s => s.StartTime == showTime.StartTime
@@ -36,6 +39,27 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 		}
 
 		return showTime;
+	}
+
+	/// <summary>
+	/// Cinemas often only write "OV" or "OmU" without a language. It's the original language of the movie in this case.
+	/// A language provided by the cinema is never replaced, as there are showings in other languages as well. German is
+	/// the default of the scrapers, so it counts as not provided.
+	/// </summary>
+	private static void AddOriginalLanguage(ShowTime showTime)
+	{
+		if (showTime.DubType is ShowTimeDubType.Regular
+			|| showTime.Language is not (ShowTimeLanguage.Unknown or ShowTimeLanguage.German)
+			|| string.IsNullOrWhiteSpace(showTime.Movie.OriginalLanguage))
+		{
+			return;
+		}
+
+		var language = ShowTimeHelper.GetLanguageFromCode(showTime.Movie.OriginalLanguage);
+		if (language is not ShowTimeLanguage.Other)
+		{
+			showTime.Language = language;
+		}
 	}
 
 	public async Task<ShowTime?> FindSimilarShowTime(Cinema cinema, DateTime startTime, string movieTitle, TimeSpan tolerance)

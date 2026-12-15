@@ -50,6 +50,35 @@ namespace backend.Helpers
 			{ ShowTimeLanguage.Unknown, ["??"] },
 		};
 
+		/// <summary>
+		/// The ISO 639-1 codes used by TMDb.
+		/// </summary>
+		private static readonly Dictionary<string, ShowTimeLanguage> _isoLanguageMap = new(StringComparer.OrdinalIgnoreCase)
+		{
+			{ "da", ShowTimeLanguage.Danish },
+			{ "en", ShowTimeLanguage.English },
+			{ "fr", ShowTimeLanguage.French },
+			{ "es", ShowTimeLanguage.Spanish },
+			{ "it", ShowTimeLanguage.Italian },
+			{ "tr", ShowTimeLanguage.Turkish },
+			{ "ru", ShowTimeLanguage.Russian },
+			{ "ja", ShowTimeLanguage.Japanese },
+			{ "ko", ShowTimeLanguage.Korean },
+			{ "hi", ShowTimeLanguage.Hindi },
+			{ "pl", ShowTimeLanguage.Polish },
+			{ "ar", ShowTimeLanguage.Arabic },
+			{ "de", ShowTimeLanguage.German },
+		};
+
+		/// <summary>
+		/// Gets the language from an ISO 639-1 code, e.g. "en".
+		/// </summary>
+		/// <returns>The language or <see cref="ShowTimeLanguage.Other"/> for languages that are not supported.</returns>
+		public static ShowTimeLanguage GetLanguageFromCode(string code)
+		{
+			return _isoLanguageMap.GetValueOrDefault(code, ShowTimeLanguage.Other);
+		}
+
 		public static string GetLanguageName(ShowTimeLanguage language)
 		{
 			var values = _showTimeLanguageMap[language];
