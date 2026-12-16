@@ -1,5 +1,4 @@
 ﻿using backend.Data;
-using backend.Extensions;
 using backend.Helpers;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +30,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		movie = await QueryTmdbAsync(movie);
 
 		// If we found a match in TMDb, check again if the movie is in the database
-		existingMovie = await FindMovieAsync(movie);
+		existingMovie = movie.TmdbId.HasValue ? await FindMovieAsync(movie) : null;
 		if (existingMovie is not null)
 		{
 			AddMissingData(existingMovie, movie);
