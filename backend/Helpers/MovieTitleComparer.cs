@@ -1,5 +1,4 @@
-﻿using backend.Extensions;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -50,15 +49,8 @@ public static partial class MovieTitleComparer
 		var result = ParenthesisRegex().Replace(title, " ");
 		result = LabelPrefixRegex().Replace(result, string.Empty);
 
-		// There can be more than one label at the end
-		string previous;
-		do
-		{
-			previous = result;
-			result = LabelSuffixRegex().Replace(result, string.Empty);
-		} while (result != previous);
-
-		result = WhitespaceRegex().Replace(result, " ").Trim().TrimStart(':', '-', '–', ' ').TrimEnd(':', '-', '–', ' ');
+		result = LabelSuffixRegex().Replace(result, string.Empty);
+		result = WhitespaceRegex().Replace(result, " ").Trim(':', '-', '–', ' ');
 		return result.Length > 0 ? result : title.Trim();
 	}
 
@@ -117,7 +109,7 @@ public static partial class MovieTitleComparer
 				terms.AddRange(segments.Where(s => s.Length > 3));
 			}
 		}
-		return terms.Where(t => t.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
+		return terms.Where(t => t.Length > 0);
 	}
 
 	private static TitleMatch CompareVariant(string first, string second)
@@ -294,7 +286,8 @@ public static partial class MovieTitleComparer
 
 	private const string _labels = @"Best of Cinema|Senioren-?kino|Mitmach-?kino|CineSpecial|(?:Early\s+)?Fan[\s-]Preview|(?:The\s+)?Final Cut|Director'?s Cut|Extended (?:Version|Cut|Edition)|Preview|Vorpremiere|Wiederaufführung|Anime Nights \d{4}";
 
-	[GeneratedRegex(@"(?:\s*[-–:|]\s*['""‘’“”„]?|\s+['""‘’“”„])(?:" + _labels + @")['""‘’“”]?\s*$", RegexOptions.IgnoreCase)]
+	// There can be more than one label at the end
+	[GeneratedRegex(@"(?:(?:\s*[-–:|]\s*['""‘’“”„]?|\s+['""‘’“”„])(?:" + _labels + @")['""‘’“”]?\s*)+$", RegexOptions.IgnoreCase)]
 	private static partial Regex LabelSuffixRegex();
 
 	[GeneratedRegex(@"^\s*['""‘’“”„]?(?:Zum Knallerpreis|" + _labels + @")['""‘’“”]?\s*[-–:|]\s*", RegexOptions.IgnoreCase)]

@@ -11,7 +11,7 @@ public sealed record MovieIdentity(IReadOnlyCollection<string> Titles, int? Year
 /// <summary>
 /// A movie that could be the one we are looking for.
 /// </summary>
-public sealed record MovieCandidate(int Id, MovieIdentity Identity, DateTime? ReleaseDate = null, double Popularity = 0);
+public sealed record MovieCandidate(int Id, MovieIdentity Identity, DateTime? ReleaseDate, double Popularity);
 
 /// <summary>
 /// Decides if two movies are the same. The title alone isn't enough for that, so year and runtime count as well.
@@ -30,20 +30,14 @@ public static class MovieMatcher
 	private const int _certainScore = 75;
 
 	/// <summary>
-	/// Everything below this runtime in minutes is a short film.
-	/// </summary>
-	private const int _minimumFeatureRuntime = 40;
-
-	/// <summary>
 	/// Selects the best fitting candidate. Null if there is none or if it's unclear.
 	/// </summary>
-	public static MovieCandidate? FindBest(MovieIdentity movie, IEnumerable<MovieCandidate> candidates, DateTime today)
+	public static MovieCandidate? FindBest(MovieIdentity movie, IEnumerable<MovieCandidate> candidates)
 	{
 		return candidates
-			.Select((candidate, index) => (candidate, index, score: GetTmdbScore(movie, candidate.Identity)))
+			.Select(candidate => (candidate, score: GetTmdbScore(movie, candidate.Identity)))
 			.Where(e => e.score >= _acceptedScore)
-			.OrderByDescending(e => e.score + GetPreference(movie, e.candidate, today))
-			.ThenBy(e => e.index)
+			.OrderByDescending(e => e.score + GetPreference(movie, e.candidate))
 			.FirstOrDefault().candidate;
 	}
 
@@ -136,7 +130,7 @@ public static class MovieMatcher
 		}
 
 		// A short film and a feature film are never the same.
-		if (runtime < _minimumFeatureRuntime != candidateRuntime < _minimumFeatureRuntime)
+		if (runtime < Constants.MinimumFeatureRuntime != candidateRuntime < Constants.MinimumFeatureRuntime)
 		{
 			return -60;
 		}
@@ -154,20 +148,20 @@ public static class MovieMatcher
 	/// <summary>
 	/// Helps to choose between movies with the same title, but never makes a bad match acceptable.
 	/// </summary>
-	private static double GetPreference(MovieIdentity movie, MovieCandidate candidate, DateTime today)
+	private static double GetPreference(MovieIdentity movie, MovieCandidate candidate)
 	{
 		// Cinemaxx provides the original title as well, so a movie that fits to both is the better one.
 		var fittingTitles = movie.Titles.Count(t => candidate.Identity.Titles.Any(c => MovieTitleComparer.Compare(t, c) >= TitleMatch.Typo));
 		var preference = (5.0 * fittingTitles) + Math.Min(15, 8 * Math.Log10(1 + candidate.Popularity));
 
 		// Cinemas rarely show a single short film.
-		if (candidate.Identity.Runtime < _minimumFeatureRuntime)
+		if (candidate.Identity.Runtime < Constants.MinimumFeatureRuntime)
 		{
 			return preference - 10;
 		}
 
 		// Without a year, a new movie is more likely than an old one with the same title.
-		if (movie.Year is null && candidate.ReleaseDate > today.AddMonths(-6) && candidate.ReleaseDate < today.AddYears(1))
+		if (movie.Year is null && candidate.ReleaseDate > DateTime.Today.AddMonths(-6) && candidate.ReleaseDate < DateTime.Today.AddYears(1))
 		{
 			preference += 8;
 		}
