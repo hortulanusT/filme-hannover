@@ -80,8 +80,8 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 			}
 
 			var details = GetDetailString(eventPage);
-			var (dubType, language, rating) = GetShowTimeDetails(details);
-			var movie = await ProcessMovie(movieTitle, details, rating);
+			var (dubType, language) = ShowTimeHelper.GetVersion(details);
+			var movie = await ProcessMovie(movieTitle, details);
 			await ProcessShowTime(eventJson, movie, readMoreHref, dubType, language);
 		}
 	}
@@ -106,7 +106,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		await showTimeService.CreateAsync(showTime);
 	}
 
-	private async Task<Movie> ProcessMovie(string movieTitle, string details, MovieRating rating)
+	private async Task<Movie> ProcessMovie(string movieTitle, string details)
 	{
 		var movie = new Movie()
 		{
@@ -116,12 +116,9 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 			// the details, e.g. "Spike Jonze, USA 2013, 126 Min.". If it's missing there,
 			// the runtime is taken from TMDb, if a match is found.
 			Runtime = MovieHelper.GetRuntime(details),
-			Rating = rating,
+			Rating = MovieHelper.GetRatingMatch(details),
 		};
-		if (int.TryParse(YearRegex().Match(details).Groups[1].Value, out var year))
-		{
-			movie.SetReleaseDateFromYear(year);
-		}
+		movie.SetReleaseDateFromYear(MovieHelper.GetYear(details));
 		movie = await movieService.CreateAsync(movie);
 		await cinemaService.AddMovieToCinemaAsync(movie, cinema);
 		return movie;
@@ -180,23 +177,8 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		return HtmlEntity.DeEntitize(detailString).ReplaceLineEndings().Replace("\t", "").Trim();
 	}
 
-	private static (ShowTimeDubType, ShowTimeLanguage, MovieRating) GetShowTimeDetails(string detailString)
-	{
-		if (!string.IsNullOrWhiteSpace(detailString))
-		{
-			var (dubType, language) = ShowTimeHelper.GetVersion(detailString);
-			var rating = MovieHelper.GetRatingMatch(detailString);
-
-			return (dubType, language, rating);
-		}
-		return (ShowTimeDubType.Regular, ShowTimeLanguage.German, MovieRating.Unknown);
-	}
-
 	[GeneratedRegex(@"\d{1,2}.\d{2}\s*Uhr:\s*(.*)")]
 	private static partial Regex TitleRegex();
-
-	[GeneratedRegex(@"\b(19\d{2}|20\d{2})\s*,")]
-	private static partial Regex YearRegex();
 
 	private async Task<HtmlDocument?> GetEventElementsAsync()
 	{
