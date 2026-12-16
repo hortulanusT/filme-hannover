@@ -101,9 +101,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			return await query.FirstOrDefaultAsync(m => m.TmdbId == movie.TmdbId);
 		}
 
-		var identity = GetIdentity(movie);
-		var movies = await query.ToListAsync();
-		return movies.Find(m => MovieMatcher.IsSameMovie(identity, GetIdentity(m)));
+		return MovieMatcher.FindSame(GetIdentity(movie), await query.ToListAsync(), GetIdentity);
 	}
 
 	/// <summary>
