@@ -24,6 +24,7 @@ public partial class ApolloScraper : IScraper
     private readonly Uri _dataUri = new("https://www.apollokino.de/?v=&mp=Vorschau");
     private readonly List<string> _showsToIgnore = ["00010032", "spezialclub.de", "01000450", "Geschlossen!"];
     private readonly List<string> _specialEventTitles = ["MonGay-Filmnacht", "WoMonGay"];
+    private readonly Dictionary<Uri, string?> _descriptions = [];
     private readonly ShowTimeService _showTimeService;
     private readonly MovieService _movieService;
     private readonly CinemaService _cinemaService;
@@ -128,8 +129,13 @@ public partial class ApolloScraper : IScraper
     {
         if (titleNode is null) return (new Uri(_cinema.Url, ""), "");
         var movieUrl = new Uri(_cinema.Url, titleNode.GetAttributeValue("href", ""));
-        var document = await HttpHelper.GetHtmlDocumentAsync(movieUrl);
-        var description = document.DocumentNode.SelectSingleNode("//div[@class='filmdaten']")?.InnerText;
+        // Most movies have several showings, so only load the page of each movie once
+        if (!_descriptions.TryGetValue(movieUrl, out var description))
+        {
+            var document = await HttpHelper.GetHtmlDocumentAsync(movieUrl);
+            description = document.DocumentNode.SelectSingleNode("//div[@class='filmdaten']")?.InnerText;
+            _descriptions[movieUrl] = description;
+        }
         return (movieUrl, description);
     }
 
