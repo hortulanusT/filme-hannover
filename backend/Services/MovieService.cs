@@ -29,7 +29,6 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		if (existingMovie is not null)
 		{
 			AddMissingData(existingMovie, movie);
-			await AddOriginalLanguageAsync(existingMovie);
 			return existingMovie;
 		}
 		// If it's not in the database, query TMDb
@@ -68,7 +67,6 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		{
 			existingMovie.Runtime = movie.Runtime;
 		}
-		existingMovie.OriginalLanguage ??= movie.OriginalLanguage;
 	}
 
 	public async Task<Movie> CreateAsync(string displayName)
@@ -156,27 +154,6 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			logger.LogError(ex, "Error querying TMDb for movie {Movie}", movie);
 		}
 		return movie;
-	}
-
-	/// <summary>
-	/// Adds the original language to movies that were stored before it was part of the database.
-	/// </summary>
-	public async Task AddOriginalLanguageAsync(Movie movie)
-	{
-		if (movie.OriginalLanguage is not null || !movie.TmdbId.HasValue)
-		{
-			return;
-		}
-
-		try
-		{
-			var tmdbMovieDetails = await _tmdbClient.GetMovieAsync(movie.TmdbId.Value);
-			movie.OriginalLanguage = tmdbMovieDetails?.OriginalLanguage;
-		}
-		catch (Exception ex)
-		{
-			logger.LogError(ex, "Error querying TMDb for the original language of movie {Movie}", movie);
-		}
 	}
 
 	/// <summary>

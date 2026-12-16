@@ -76,7 +76,6 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 			var existingShowTime = await showTimeService.FindSimilarShowTime(cinema, eventJson.StartDate, movieTitle, TimeSpan.FromMinutes(5));
 			if (existingShowTime is not null)
 			{
-				await movieService.AddOriginalLanguageAsync(existingShowTime.Movie);
 				continue;
 			}
 
