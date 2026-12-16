@@ -119,6 +119,11 @@ namespace backend.Helpers
 		private static readonly Regex _titleBracketRegex = new($@"\s*(?:\([^()]*(?:{_versionPattern})[^()]*\)|\[[^\[\]]*(?:{_versionPattern})[^\[\]]*\])", _regexOptions, _regexTimeout);
 
 		/// <summary>
+		/// Matches a version marker after a dash, including everything behind it, e.g. "- engl. OmU mit Einführung".
+		/// </summary>
+		private static readonly Regex _titleNoteRegex = new($@"\s+[\-–—\u0096]\s+(?:{_versionPattern})(?:[\s,;:].*)?$", _regexOptions, _regexTimeout);
+
+		/// <summary>
 		/// Matches a version marker that is used as a prefix inside a title, e.g. "OmU-Sneak-Preview" or "OmU: Title".
 		/// </summary>
 		private static readonly Regex _titlePrefixRegex = new($@"{_letterBefore}(?:Om(?:d|e|engl)?U|(?-i:OV))(?:\s*:\s*|-)(?=\p{{L}})", _regexOptions, _regexTimeout);
@@ -244,6 +249,7 @@ namespace backend.Helpers
 		public static string RemoveVersion(string title)
 		{
 			var result = _titleBracketRegex.Replace(title, string.Empty);
+			result = _titleNoteRegex.Replace(result, string.Empty);
 			result = _titleSuffixRegex.Replace(result, string.Empty);
 			result = _titlePrefixRegex.Replace(result, string.Empty).Trim();
 			return result.Length > 0 ? result : title.Trim();
