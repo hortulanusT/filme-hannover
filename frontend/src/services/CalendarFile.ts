@@ -9,7 +9,8 @@ const maxLineLength = 75;
  */
 export function createCalendarFile(event: EventData, suffix: string): File {
   const start = formatDate(event.startTime);
-  const url = event.url.toString();
+  // The links of some cinemas contain spaces and umlauts, which are not allowed in a calendar file.
+  const url = new URL(event.url).href;
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
