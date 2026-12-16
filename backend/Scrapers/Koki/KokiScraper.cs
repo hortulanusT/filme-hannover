@@ -36,16 +36,8 @@ public class KokiScraper : IScraper
         var hannoverDeScraper = new KoKiHannoverDeScraper(_movieService, _showTimeService, _cinemaService, _cinema);
         var kircheUndKinoScraper = new KokiKircheundKinoScraper(_logger, _movieService, _showTimeService, _cinemaService, _cinema);
 
-        var exceptions = new List<Exception>();
-
-        try
-        {
-            await hannoverDeScraper.ScrapeAsync();
-        }
-        catch (Exception ex)
-        {
-            exceptions.Add(ex);
-        }
+        // Without hannover.de there are no showtimes, so errors have to stop the run like for all other cinemas.
+        await hannoverDeScraper.ScrapeAsync();
 
         try
         {
@@ -53,19 +45,7 @@ public class KokiScraper : IScraper
         }
         catch (Exception ex)
         {
-            exceptions.Add(ex);
-        }
-
-        if (exceptions.Count == 2)
-        {
-            throw new AggregateException(exceptions);
-        }
-        else
-        {
-            foreach (var ex in exceptions)
-            {
-                _logger.LogError(ex, "Error scraping Koki");
-            }
+            _logger.LogError(ex, "Error scraping Kirche und Kino");
         }
     }
 }

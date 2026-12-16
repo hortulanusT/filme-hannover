@@ -44,13 +44,12 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 
 	/// <summary>
 	/// Cinemas often only write "OV" or "OmU" without a language. It's the original language of the movie in this case.
-	/// A language provided by the cinema is never replaced, as there are showings in other languages as well. German is
-	/// the default of the scrapers, so it counts as not provided.
+	/// A language provided by the cinema is never replaced, as there are showings in other languages as well.
 	/// </summary>
 	private static void AddOriginalLanguage(ShowTime showTime)
 	{
 		if (showTime.DubType is ShowTimeDubType.Regular
-			|| showTime.Language is not (ShowTimeLanguage.Unknown or ShowTimeLanguage.German)
+			|| showTime.Language is not ShowTimeLanguage.Unknown
 			|| string.IsNullOrWhiteSpace(showTime.Movie.OriginalLanguage))
 		{
 			return;
@@ -65,12 +64,11 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 
 	/// <summary>
 	/// Some cinemas list every showing in a foreign language as OV, even if the movie is dubbed, e.g. "Ice Age" in Ukrainian.
-	/// German is skipped, because it's the default of the scrapers.
 	/// </summary>
 	private async Task RemoveWrongOriginalVersionAsync(ShowTime showTime)
 	{
 		if (showTime.DubType is ShowTimeDubType.OriginalVersion
-			&& showTime.Language is not (ShowTimeLanguage.German or ShowTimeLanguage.Unknown or ShowTimeLanguage.Other)
+			&& showTime.Language is not (ShowTimeLanguage.Unknown or ShowTimeLanguage.Other)
 			&& await movieService.IsDubbedAsync(showTime.Movie, showTime.Language))
 		{
 			showTime.DubType = ShowTimeDubType.Regular;

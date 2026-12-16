@@ -5,30 +5,10 @@ namespace backend.Scrapers;
 
 public abstract class IcalScraper
 {
-	private static TimeSpan GetRuntimeFromCalendarEvent(CalendarEvent calendarEvent)
-	{
-		if (calendarEvent.Duration is not null)
-		{
-			var duration = calendarEvent.Duration.Value.ToTimeSpanUnspecified();
-			if (duration.TotalSeconds > 0 && duration.TotalHours < 12) return duration;
-		}
-
-		if (calendarEvent.End is null
-			|| calendarEvent.Start is null
-			|| calendarEvent.End <= calendarEvent.Start
-			)
-		{
-			return Constants.AverageMovieRuntime;
-		}
-
-		var startTime = calendarEvent.Start.Value;
-		var endTime = calendarEvent.End.Value;
-		var durationTimeSpan = endTime - startTime;
-
-		if (durationTimeSpan.TotalSeconds > 0 && durationTimeSpan.TotalHours < 12) return durationTimeSpan;
-		return Constants.AverageMovieRuntime;
-	}
-
+	/// <summary>
+	/// Creates a movie from a calendar event. It has no runtime, because the event can be longer than the movie,
+	/// e.g. because of a discussion afterwards. The length of the event is only part of the showtime.
+	/// </summary>
 	protected static Movie? GetMovieFromCalendarEvent(CalendarEvent calendarEvent)
 	{
 		var displayName = string.IsNullOrWhiteSpace(calendarEvent.Summary) ? calendarEvent.Description : calendarEvent.Summary;
@@ -42,7 +22,6 @@ public abstract class IcalScraper
 		{
 			DisplayName = displayName,
 			Url = calendarEvent.Url,
-			Runtime = GetRuntimeFromCalendarEvent(calendarEvent),
 		};
 	}
 

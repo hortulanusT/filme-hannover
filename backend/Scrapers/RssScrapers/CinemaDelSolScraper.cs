@@ -53,7 +53,7 @@ public partial class CinemaDelSolScraper(ILogger<CinemaDelSolScraper> logger, Mo
 			var date = DateTime.ParseExact(dateStr, "dd.MM.yy", CultureInfo.InvariantCulture);
 			date = GetSunsetDateTime(date);
 
-			if (date.Date < DateTime.UtcNow.Date)
+			if (date.Date < DateTime.Now.Date)
 			{
 				continue; // Skip past dates
 			}
@@ -91,7 +91,8 @@ public partial class CinemaDelSolScraper(ILogger<CinemaDelSolScraper> logger, Mo
 	private DateTime GetSunsetDateTime(DateTime date)
 	{
 		var solarTimes = new SolarTimes(date, _location.Latitude, _location.Longitude);
-		var sunset = solarTimes.Sunset.ToUniversalTime();
+		// All showtimes are stored in local time
+		var sunset = solarTimes.Sunset;
 		// Get about 30 minutes before sunset and round up to the nearest quarter hour
 		return sunset.RoundTo(TimeSpan.FromMinutes(-15));
 	}
