@@ -94,12 +94,15 @@ namespace backend.Helpers
 		/// <summary>
 		/// Matches the version marker with the optional languages in front of it. "OF" (Originalfassung) and "Original" are
 		/// only valid in combination with a language, as they are regular words that are also used in movie titles.
+		/// "Original" has to stand on its own as well, e.g. "107 Min., englisches Original, FSK 12". Otherwise it's just a part
+		/// of the description, e.g. "nach dem französischen Original von 2011".
 		/// </summary>
 		private static readonly string _versionPattern =
 			$@"{_notPartial}(?:(?:{_languagesPattern}[\s-]*|{_letterBefore})"
 			+ $@"(?:(?<omeu>{_subtitledEnglishPattern})|(?<omu>{_subtitledPattern})|(?<ov>{_originalVersionPattern})){_letterAfter}"
 			+ $@"|{_languagesPattern}\s*(?<omu>{_withSubtitles}){_letterAfter}"
-			+ $@"|{_languagesPattern}\s*(?<ov>(?-i:OF)|Original){_letterAfter})";
+			+ $@"|{_languagesPattern}\s*(?<ov>(?-i:OF)){_letterAfter}"
+			+ $@"|(?<=(?:^|[,;:.|/(\[\r\n\-–—\u0096])\s*){_languagesPattern}\s*(?<ov>Original)(?=\s*(?:$|[,;:.|/()\[\]\r\n])))";
 
 		private static readonly Regex _languageRegex = new($"{_letterBefore}(?:{_languagePattern}){_letterAfter}", _regexOptions, _regexTimeout);
 
