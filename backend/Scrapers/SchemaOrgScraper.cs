@@ -83,17 +83,17 @@ internal abstract class SchemaOrgScraper(ILogger logger, Cinema cinema, CinemaSe
 		var startTime = musicEvent.StartDate.Value2.FirstOrDefault();
 		var endTime = musicEvent.EndDate.Value2.FirstOrDefault();
 		var displayName = HtmlEntity.DeEntitize(musicEvent.Name.FirstOrDefault());
-		if (string.IsNullOrEmpty(displayName) && !startTime.HasValue)
+		if (string.IsNullOrWhiteSpace(displayName) || !startTime.HasValue)
 		{
 			return;
 		}
-		var movie = await MovieService.CreateAsync(displayName!);
+		var movie = await MovieService.CreateAsync(displayName);
 		await CinemaService.AddMovieToCinemaAsync(movie, Cinema);
-		endTime ??= startTime!.Value.Add(movie.Runtime);
+		endTime ??= startTime.Value.Add(movie.Runtime);
 
 		var showTime = new ShowTime
 		{
-			StartTime = startTime!.Value,
+			StartTime = startTime.Value,
 			EndTime = endTime,
 			Cinema = Cinema,
 			Movie = movie,
