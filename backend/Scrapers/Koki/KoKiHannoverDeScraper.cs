@@ -183,7 +183,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 	{
 		var detailString = eventPage.DocumentNode.SelectSingleNode(_eventPageDetailSelector)?.InnerText ?? string.Empty;
 		// Sanitize the string
-		return detailString.ReplaceLineEndings().Replace("\t", "").Trim();
+		return HtmlEntity.DeEntitize(detailString).ReplaceLineEndings().Replace("\t", "").Trim();
 	}
 
 	private static (ShowTimeDubType, ShowTimeLanguage, MovieRating) GetShowTimeDetails(string detailString)
