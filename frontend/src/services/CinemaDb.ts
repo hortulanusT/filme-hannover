@@ -10,6 +10,21 @@ import { allMovieRatings, MovieRating } from '../models/MovieRating';
 import { getShowTimeFilterDubType } from '../models/ShowTimeDubType';
 Dexie.debug = true;
 
+function isSelected(
+  showTime: ShowTime,
+  cinemaIds: number[],
+  movieIds: number[],
+  dubTypes: number[],
+) {
+  return (
+    cinemaIds.includes(showTime.cinema) &&
+    movieIds.includes(showTime.movie) &&
+    dubTypes.includes(
+      getShowTimeFilterDubType(showTime.dubType, showTime.language),
+    )
+  );
+}
+
 export default class CinemaDb extends Dexie {
   configurations!: EntityTable<Configuration, 'id'>;
   cinemas!: EntityTable<Cinema, 'id'>;
@@ -182,11 +197,7 @@ export default class CinemaDb extends Dexie {
       .and(
         (showTime) =>
           showTime.startTime.getTime() >= new Date().getTime() &&
-          cinemaIds.includes(showTime.cinema) &&
-          movieIds.includes(showTime.movie) &&
-          dubTypes.includes(
-            getShowTimeFilterDubType(showTime.dubType, showTime.language),
-          ),
+          isSelected(showTime, cinemaIds, movieIds, dubTypes),
       )
       .first();
 
@@ -207,13 +218,13 @@ export default class CinemaDb extends Dexie {
     const showTimeResults = await this.showTimes
       .where('startTime')
       .between(startDate, endDate)
-      .and(
-        (showtime) =>
-          selectedCinemaIds.includes(showtime.cinema) &&
-          selectedMovieIds.includes(showtime.movie) &&
-          selectedShowTimeDubTypes.includes(
-            getShowTimeFilterDubType(showtime.dubType, showtime.language),
-          ),
+      .and((showTime) =>
+        isSelected(
+          showTime,
+          selectedCinemaIds,
+          selectedMovieIds,
+          selectedShowTimeDubTypes,
+        ),
       )
       .sortBy('startTime');
 
@@ -247,11 +258,12 @@ export default class CinemaDb extends Dexie {
     await this.showTimes
       .where('date')
       .aboveOrEqual(startDate)
-      .and((showtime) => selectedCinemaIds.includes(showtime.cinema))
-      .and((showtime) => selectedMovieIds.includes(showtime.movie))
-      .and((showtime) =>
-        selectedShowTimeDubTypes.includes(
-          getShowTimeFilterDubType(showtime.dubType, showtime.language),
+      .and((showTime) =>
+        isSelected(
+          showTime,
+          selectedCinemaIds,
+          selectedMovieIds,
+          selectedShowTimeDubTypes,
         ),
       )
       .until(() => keyCount === visibleDays)

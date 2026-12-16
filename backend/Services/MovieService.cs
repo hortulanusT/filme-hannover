@@ -14,10 +14,6 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	private static readonly Uri _youtubeVideoBaseUrl = new("https://www.youtube.com/watch?v=");
 	private const string _tmdbVideoTypeConst = "Trailer";
 	private const string _tmdbVideoPlatformConst = "YouTube";
-	/// <summary>
-	/// Everything below this runtime in minutes is a short film.
-	/// </summary>
-	private const int _minimumFeatureRuntime = 40;
 
 	public override async Task<Movie> CreateAsync(Movie movie)
 	{
@@ -29,7 +25,6 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		if (existingMovie is not null)
 		{
 			AddMissingData(existingMovie, movie);
-			await AddOriginalLanguageAsync(existingMovie);
 			return existingMovie;
 		}
 		// If it's not in the database, query TMDb
@@ -68,7 +63,6 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		{
 			existingMovie.Runtime = movie.Runtime;
 		}
-		existingMovie.OriginalLanguage ??= movie.OriginalLanguage;
 	}
 
 	public async Task<Movie> CreateAsync(string displayName)
@@ -134,7 +128,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 				movie.DisplayName = MovieTitleHelper.DetermineMovieTitle(MovieTitleComparer.Clean(movie.DisplayName), tmdbMovieDetails, guessHarder);
 				movie.PosterUrl = _tmdbPosterBaseUrl + tmdbMovieDetails.PosterPath;
 				movie.ReleaseDate = tmdbMovieDetails.ReleaseDate;
-				movie.Runtime = DetermineMovieLength(originalRuntime: movie.Runtime, tmdbRuntime: tmdbMovieDetails.Runtime);
+				movie.Runtime = DetermineMovieLength(movie, tmdbMovieDetails.Runtime);
 				movie.TrailerUrl = SelectTrailer(tmdbMovieDetails);
 			}
 		}
@@ -143,27 +137,6 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			logger.LogError(ex, "Error querying TMDb for movie {Movie}", movie);
 		}
 		return movie;
-	}
-
-	/// <summary>
-	/// Adds the original language to movies that were stored before it was part of the database.
-	/// </summary>
-	public async Task AddOriginalLanguageAsync(Movie movie)
-	{
-		if (movie.OriginalLanguage is not null || !movie.TmdbId.HasValue)
-		{
-			return;
-		}
-
-		try
-		{
-			var tmdbMovieDetails = await tmdbService.GetMovieAsync(movie.TmdbId.Value);
-			movie.OriginalLanguage = tmdbMovieDetails?.OriginalLanguage;
-		}
-		catch (Exception ex)
-		{
-			logger.LogError(ex, "Error querying TMDb for the original language of movie {Movie}", movie);
-		}
 	}
 
 	/// <summary>
@@ -204,62 +177,27 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	}
 
 	/// <summary>
-	/// Determines the length of the movie.
+	/// Determines the length of the movie. The runtime from TMDb is preferred, unless it's too different from the one
+	/// provided by the cinema.
 	/// </summary>
-	/// <param name="originalRuntime">The original runtime.</param>
-	/// <param name="tmdbRuntime">The TMDB runtime.</param>
-	/// <returns></returns>
-	private static TimeSpan DetermineMovieLength(TimeSpan? originalRuntime, int? tmdbRuntime)
+	/// <param name="movie">The movie with the runtime provided by the cinema.</param>
+	/// <param name="tmdbRuntime">The runtime from TMDb in minutes. It's zero for movies without a known runtime.</param>
+	private static TimeSpan DetermineMovieLength(Movie movie, int? tmdbRuntime)
 	{
-		// The average runtime is the placeholder of the scrapers, if there is no runtime
-		// on the website, so prefer the TMDb runtime. Short films are most likely a wrong
-		// match, e.g. for sneak previews, so keep the placeholder for them.
-		if (originalRuntime == Constants.AverageMovieRuntime && tmdbRuntime >= _minimumFeatureRuntime)
+		if (tmdbRuntime is not > 0)
 		{
-			originalRuntime = null;
+			return movie.Runtime;
 		}
 
-		// A runtime of zero means "unknown", e.g. because the website does not
-		// provide the actual end time of a screening.
-		if (originalRuntime <= TimeSpan.Zero)
+		var runtime = TimeSpan.FromMinutes(tmdbRuntime.Value);
+		if (HasKnownRuntime(movie))
 		{
-			originalRuntime = null;
+			return (movie.Runtime - runtime).Duration() < TimeSpan.FromMinutes(10) ? runtime : movie.Runtime;
 		}
 
-		// TMDb reports a runtime of zero for movies without a known runtime.
-		if (tmdbRuntime <= 0)
-		{
-			tmdbRuntime = null;
-		}
-
-		// If both runtimes are available, we check if they are similar and use the tmdb runtime if they are.
-		if (originalRuntime.HasValue && tmdbRuntime.HasValue)
-		{
-			var difference = Math.Abs(originalRuntime.Value.TotalMinutes - tmdbRuntime.Value);
-			if (difference < 10)
-			{
-				return TimeSpan.FromMinutes(tmdbRuntime.Value);
-			}
-			else
-			{
-				return originalRuntime.Value;
-			}
-		}
-
-		// If we have runtime information from the TMDb but no original runtime, we use that.
-		if (originalRuntime == null && tmdbRuntime.HasValue)
-		{
-			return TimeSpan.FromMinutes(tmdbRuntime.Value);
-		}
-
-		// If we have runtime information from the original source, we use that.
-		if (originalRuntime.HasValue)
-		{
-			return originalRuntime.Value;
-		}
-
-		// Otherwise we use a default runtime.
-		return Constants.AverageMovieRuntime;
+		// Short films are most likely a wrong match, e.g. for sneak previews, so keep the placeholder for them.
+		var isWrongMatch = movie.Runtime == Constants.AverageMovieRuntime && tmdbRuntime < Constants.MinimumFeatureRuntime;
+		return isWrongMatch ? movie.Runtime : runtime;
 	}
 
 	private static Uri? SelectTrailer(TMDbLib.Objects.Movies.Movie tmdbResult)

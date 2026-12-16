@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace backend.Helpers;
 
-public static class MovieHelper
+public static partial class MovieHelper
 {
 	private static readonly Dictionary<MovieRating, string[]> _movieRatingMap = new()
 	{
@@ -58,6 +58,18 @@ public static class MovieHelper
 		}
 		return ValidateRuntime(runtimeInt);
 	}
+
+	/// <summary>
+	/// Gets the year from the details of a movie, e.g. "Kirill Serebrennikow, Russland/Frankreich, 2018, 128 Min.".
+	/// </summary>
+	/// <returns>The year or null if there is none.</returns>
+	public static int? GetYear(string text)
+	{
+		return int.TryParse(YearRegex().Match(text).Groups[1].Value, out var year) ? year : null;
+	}
+
+	[GeneratedRegex(@"\b(19\d{2}|20\d{2})\s*,")]
+	private static partial Regex YearRegex();
 
 	public static TimeSpan ValidateRuntime(int? runtimeInt)
 	{

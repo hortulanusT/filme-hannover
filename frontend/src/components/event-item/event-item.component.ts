@@ -14,6 +14,10 @@ import {
 } from '../../models/ShowTimeLanguage';
 const styleSheet = new CSSStyleSheet();
 styleSheet.replaceSync(css);
+// Part of the template, so the icon only has to be parsed once
+html.content
+  .querySelector('.calendar')
+  ?.insertAdjacentHTML('afterbegin', CalendarIcon);
 
 export default class EventItemElement extends HTMLElement {
   public static observedAttributes = [
@@ -101,19 +105,16 @@ export default class EventItemElement extends HTMLElement {
    */
   private addCalendarButton(event: EventData) {
     const buttonEl = this.shadow.safeQuerySelector('.calendar');
-    buttonEl.innerHTML = CalendarIcon;
     buttonEl.setAttribute(
       'aria-label',
       `${event.title} in den Kalender eintragen`,
     );
     buttonEl.hidden = false;
     buttonEl.addEventListener('click', (clickEvent) => {
-      // Wait for the swiper, it cancels the click if the list was dragged.
-      setTimeout(() => {
-        if (!clickEvent.defaultPrevented) {
-          this.downloadCalendarFile(event);
-        }
-      });
+      // The swiper cancels the click if the list was dragged.
+      if (!clickEvent.defaultPrevented) {
+        this.downloadCalendarFile(event);
+      }
     });
   }
 

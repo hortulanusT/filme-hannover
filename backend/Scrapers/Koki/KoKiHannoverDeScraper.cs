@@ -29,7 +29,6 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 	private readonly string _jsonApiUrlString = "https://www.hannover.de/api/v1/jsonld/{0}";
 	private readonly string _shopLink = "https://www.hannover.de/Kommunales-Kino/Programm";
 
-	private readonly Regex _titleRegex = TitleRegex();
 	private readonly Regex _viewIdRegex = ViewIdRegex();
 
 	public async Task ScrapeAsync()
@@ -61,12 +60,9 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 				continue;
 			}
 
-			var eventLocationId = eventDetailElement.GetAttributeValue("data-location-id", "");
-			var eventJson = await GetEventJsonAsync(eventLocationId);
-
-			// Events that are not accessible through the JSON API fall back to
-			// the date and title listed on the event page itself.
-			eventJson ??= GetEventJsonFromEventPage(eventPage);
+			// The JSON API is only necessary, if the event page has no date or title. This saves a request for every event.
+			var eventJson = GetEventJsonFromEventPage(eventPage)
+				?? await GetEventJsonAsync(eventDetailElement.GetAttributeValue("data-location-id", ""));
 			if (eventJson is null)
 			{
 				continue;
@@ -80,13 +76,12 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 			var existingShowTime = await showTimeService.FindSimilarShowTime(cinema, eventJson.StartDate, movieTitle, TimeSpan.FromMinutes(5));
 			if (existingShowTime is not null)
 			{
-				await movieService.AddOriginalLanguageAsync(existingShowTime.Movie);
 				continue;
 			}
 
 			var details = GetDetailString(eventPage);
 			var (dubType, language, rating) = GetShowTimeDetails(details);
-			var movie = await ProcessMovie(eventJson, details, rating);
+			var movie = await ProcessMovie(movieTitle, details, rating);
 			await ProcessShowTime(eventJson, movie, readMoreHref, dubType, language);
 		}
 	}
@@ -111,9 +106,8 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		await showTimeService.CreateAsync(showTime);
 	}
 
-	private async Task<Movie> ProcessMovie(EventDetailJson eventJson, string details, MovieRating rating = MovieRating.Unknown)
+	private async Task<Movie> ProcessMovie(string movieTitle, string details, MovieRating rating)
 	{
-		var movieTitle = GetMovieTitle(eventJson);
 		var movie = new Movie()
 		{
 			DisplayName = movieTitle,
@@ -133,9 +127,9 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		return movie;
 	}
 
-	private string GetMovieTitle(EventDetailJson eventJson)
+	private static string GetMovieTitle(EventDetailJson eventJson)
 	{
-		return _titleRegex.Match(eventJson.Name).Groups[1].Value;
+		return TitleRegex().Match(eventJson.Name).Groups[1].Value;
 	}
 
 	/// <summary>
@@ -165,7 +159,8 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		var name = eventPage.DocumentNode.SelectSingleNode(_eventPageTitleSelector) is { } titleElement ? HtmlEntity.DeEntitize(titleElement.InnerText).Trim() : null;
 
 		if (string.IsNullOrWhiteSpace(dateString) ||
-			string.IsNullOrWhiteSpace(name) ||
+			name is null ||
+			!TitleRegex().IsMatch(name) ||
 			!DateTime.TryParse(dateString, CultureInfo.GetCultureInfo("de-DE"), DateTimeStyles.None, out var startDate))
 		{
 			return null;
@@ -175,7 +170,6 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		{
 			Name = name,
 			StartDate = startDate,
-			EndDate = startDate.Add(Constants.AverageMovieRuntime),
 		};
 	}
 
@@ -237,7 +231,6 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 	/// </summary>
 	public sealed record EventDetailJson()
 	{
-		public required DateTime EndDate { get; set; } = DateTime.MinValue;
 		public required string Name { get; set; } = "";
 		public required DateTime StartDate { get; set; } = DateTime.MinValue;
 	}

@@ -4,11 +4,10 @@ using backend.Services;
 using HtmlAgilityPack;
 using Ical.Net.CalendarComponents;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace backend.Scrapers;
 
-public partial class SprengelScraper : IcalScraper, IScraper
+public class SprengelScraper : IcalScraper, IScraper
 {
 	private readonly Cinema _cinema = new()
 	{
@@ -55,27 +54,24 @@ public partial class SprengelScraper : IcalScraper, IScraper
 		}
 	}
 
-	private async Task ProcessShowTimeAsync(CalendarEvent calendarEvent, Movie movie, IReadOnlyList<string> details)
+	private async Task ProcessShowTimeAsync(CalendarEvent calendarEvent, Movie movie, string[] details)
 	{
 		var showTime = GetShowTimeFromCalendarEvent(calendarEvent, movie, _cinema);
 		if (showTime is null) return;
-		(showTime.DubType, showTime.Language) = ShowTimeHelper.GetVersion([.. details]);
+		(showTime.DubType, showTime.Language) = ShowTimeHelper.GetVersion(details);
 		await _showTimeService.CreateAsync(showTime);
 	}
 
-	private async Task<Movie?> ProcessMovieAsync(CalendarEvent calendarEvent, IReadOnlyList<string> details)
+	private async Task<Movie?> ProcessMovieAsync(CalendarEvent calendarEvent, string[] details)
 	{
 		var movie = GetMovieFromCalendarEvent(calendarEvent);
 		if (movie is null) return null;
 
 		// An event can consist of several movies. Year and runtime of a single one don't fit in this case.
-		if (details.Count == 1)
+		if (details.Length == 1)
 		{
 			movie.Runtime = MovieHelper.GetRuntime(details[0]);
-			if (int.TryParse(YearRegex().Match(details[0]).Groups[1].Value, out var year))
-			{
-				movie.SetReleaseDateFromYear(year);
-			}
+			movie.SetReleaseDateFromYear(MovieHelper.GetYear(details[0]));
 		}
 
 		movie = await _movieService.CreateAsync(movie);
@@ -86,26 +82,23 @@ public partial class SprengelScraper : IcalScraper, IScraper
 	/// <summary>
 	/// Gets the links to the calendar files of all events and the details of their movies.
 	/// </summary>
-	private async Task<IEnumerable<(Uri ICalUri, IReadOnlyList<string> Details)>> GetEventsAsync()
+	private async Task<IEnumerable<(Uri ICalUri, string[] Details)>> GetEventsAsync()
 	{
 		var content = new StringContent(_postData, Encoding.UTF8, "application/x-www-form-urlencoded");
 		var doc = await HttpHelper.GetHtmlDocumentAsync(_dataUrl, content);
 
 		var eventNodes = doc.DocumentNode.SelectNodes(_eventSelector);
 		if (eventNodes is null) return [];
-		var result = new List<(Uri, IReadOnlyList<string>)>();
+		var result = new List<(Uri, string[])>();
 		foreach (var eventNode in eventNodes)
 		{
 			var icalLink = eventNode.SelectSingleNode(_icalLinkSelector)?.GetAttributeValue("href", "");
 			if (string.IsNullOrEmpty(icalLink)) continue;
 
-			var details = eventNode.SelectNodes(_movieDetailsSelector)?.Select(e => HtmlEntity.DeEntitize(e.InnerText).Trim());
-			result.Add((new Uri(_baseUri, icalLink), [.. details ?? []]));
+			var details = eventNode.SelectNodes(_movieDetailsSelector)?.Select(e => HtmlEntity.DeEntitize(e.InnerText).Trim()).ToArray();
+			result.Add((new Uri(_baseUri, icalLink), details ?? []));
 		}
 
 		return result;
 	}
-
-	[GeneratedRegex(@"\b(19\d{2}|20\d{2})\s*,")]
-	private static partial Regex YearRegex();
 }
