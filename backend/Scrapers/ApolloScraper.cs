@@ -143,7 +143,7 @@ public partial class ApolloScraper : IScraper
     {
         var result = (Constants.AverageMovieRuntime, MovieRating.Unknown);
         if (description is null) return result;
-        var runtime = MovieHelper.GetRuntime(description, @"(\d{1,3})\s*Min");
+        var runtime = MovieHelper.GetRuntime(description);
         var rating = MovieHelper.GetRating(description, @"ab\s*(\d{1,2})\s*J\.?");
         return (runtime, rating);
     }
