@@ -212,11 +212,8 @@ namespace backend.Helpers
 					// The enum values are ordered from the least to the most specific type
 					dubType = matchType > dubType ? matchType : dubType;
 
-					var languageGroup = match.Groups["lang"];
-					if (language is null && languageGroup.Success)
-					{
-						language = GetLanguageFromWord(languageGroup.Captures[0].Value);
-					}
+					// Unknown abbreviations like "restaur." are skipped, they are most likely not a language
+					language ??= match.Groups["lang"].Captures.Select(c => GetLanguageFromWord(c.Value)).FirstOrDefault(l => l is not null);
 				}
 			}
 
@@ -264,12 +261,12 @@ namespace backend.Helpers
 			return match.Groups["omu"].Success ? ShowTimeDubType.Subtitled : ShowTimeDubType.OriginalVersion;
 		}
 
-		private static ShowTimeLanguage GetLanguageFromWord(string word)
+		private static ShowTimeLanguage? GetLanguageFromWord(string word)
 		{
 			word = word.TrimEnd('.');
 			var languageWords = Array.Find(_languageWords, e => e.Abbreviations.Contains(word, StringComparer.OrdinalIgnoreCase))
 				?? Array.Find(_languageWords, e => Array.Exists(e.Names, n => word.StartsWith(n, StringComparison.OrdinalIgnoreCase)));
-			return languageWords?.Language ?? ShowTimeLanguage.Other;
+			return languageWords?.Language;
 		}
 
 		private static string BuildLanguagePattern()
