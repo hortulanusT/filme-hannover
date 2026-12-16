@@ -34,11 +34,8 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 
 	public async Task ScrapeAsync()
 	{
-		var eventHtml = await GetEventElementsAsync();
-		if (eventHtml is null)
-		{
-			return;
-		}
+		var eventHtml = await GetEventElementsAsync()
+			?? throw new InvalidOperationException("Could not load the list of events from hannover.de");
 
 		var eventElements = eventHtml.DocumentNode.SelectNodes(_eventElementSelector);
 		if (eventElements is null)
