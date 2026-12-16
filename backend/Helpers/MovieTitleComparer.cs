@@ -19,11 +19,14 @@ public enum TitleMatch
 	/// <summary>Only a part is the same, e.g. because one title has a subtitle or an additional word. Needs more proof.</summary>
 	Partial = 2,
 
-	/// <summary>The same title with small differences, e.g. a typo or a missing article.</summary>
-	Near = 3,
+	/// <summary>A single letter is different. It's either a typo or another movie, e.g. "Monster" and "Monsters".</summary>
+	Typo = 3,
+
+	/// <summary>The same title with small differences, e.g. a missing article.</summary>
+	Near = 4,
 
 	/// <summary>The same title, apart from case, punctuation, accents and spaces.</summary>
-	Exact = 4,
+	Exact = 5,
 }
 
 /// <summary>
@@ -131,9 +134,14 @@ public static partial class MovieTitleComparer
 			return TitleMatch.Exact;
 		}
 
-		if (IsSameWithTypos(firstWords, secondWords) || IsSame(GetWords(RemoveMovieSuffix(first)), GetWords(RemoveMovieSuffix(second))))
+		if (IsSame(GetWords(RemoveMovieSuffix(first)), GetWords(RemoveMovieSuffix(second))))
 		{
 			return TitleMatch.Near;
+		}
+
+		if (IsSameWithTypos(firstWords, secondWords))
+		{
+			return TitleMatch.Typo;
 		}
 
 		// "Bluey The Movie" and "The Bluey Movie"

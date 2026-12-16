@@ -61,13 +61,20 @@ namespace backend.Helpers
 		private const string _notPartial = @"(?<!\bteil?w(?:eise|\.)?\s*(?:\p{L}+\.?\s*)?)";
 
 		private const string _subtitles = @"(?:Untertitel\p{L}*|UT)";
-		private const string _original = @"(?:Original(?:version|fassung|ton)?|OV)";
+		private const string _original = @"(?:Original(?:version|fassung|ton)?|OV|(?-i:OF))";
+		private const string _german = @"(?:deutsch\p{L}*|dt\.?)";
+		private const string _english = @"engl\p{L}*\.?";
+		private const string _and = @"\s*(?:und|[&/,+])\s*";
+
+		// Showings with German and English subtitles count as OmU, because the German ones are more relevant here.
+		private const string _withSubtitles =
+			@"mit\s+(?:(?:" + _german + "(?:" + _and + _english + ")?|" + _english + _and + _german + @")\s+)?" + _subtitles;
 
 		private const string _subtitledEnglishPattern =
-			@"Om(?:e|en|engl?)\.?\s?U|OmU\s+engl\.?\s*UT|(?:" + _original + @"\s+)?mit\s+engl\p{L}*\.?\s+" + _subtitles;
+			@"Om(?:e|en|engl?)\.?\s?U|OmU\s+engl\.?\s*UT|(?:" + _original + @"\s+)?mit\s+" + _english + @"\s+" + _subtitles;
 
 		private const string _subtitledPattern =
-			@"Omd?U|" + _original + @"\s+mit\s+(?:(?:deutsch\p{L}*|dt\.?)\s+)?" + _subtitles;
+			@"Omd?U|" + _original + @"\s+" + _withSubtitles;
 
 		private const string _originalVersionPattern =
 			@"Original\s?(?:version|fassung)|(?-i:OV)";
@@ -87,11 +94,15 @@ namespace backend.Helpers
 		/// <summary>
 		/// Matches the version marker with the optional languages in front of it. "OF" (Originalfassung) and "Original" are
 		/// only valid in combination with a language, as they are regular words that are also used in movie titles.
+		/// "Original" has to stand on its own as well, e.g. "107 Min., englisches Original, FSK 12". Otherwise it's just a part
+		/// of the description, e.g. "nach dem französischen Original von 2011".
 		/// </summary>
 		private static readonly string _versionPattern =
 			$@"{_notPartial}(?:(?:{_languagesPattern}[\s-]*|{_letterBefore})"
 			+ $@"(?:(?<omeu>{_subtitledEnglishPattern})|(?<omu>{_subtitledPattern})|(?<ov>{_originalVersionPattern})){_letterAfter}"
-			+ $@"|{_languagesPattern}\s*(?<ov>(?-i:OF)|Original){_letterAfter})";
+			+ $@"|{_languagesPattern}\s*(?<omu>{_withSubtitles}){_letterAfter}"
+			+ $@"|{_languagesPattern}\s*(?<ov>(?-i:OF)){_letterAfter}"
+			+ $@"|(?<=(?:^|[,;:.|/(\[\r\n\-–—\u0096])\s*){_languagesPattern}\s*(?<ov>Original)(?=\s*(?:$|[,;:.|/()\[\]\r\n])))";
 
 		private static readonly Regex _languageRegex = new($"{_letterBefore}(?:{_languagePattern}){_letterAfter}", _regexOptions, _regexTimeout);
 
@@ -101,6 +112,16 @@ namespace backend.Helpers
 		/// Matches a version marker at the end of a title, including the separator in front of it.
 		/// </summary>
 		private static readonly Regex _titleSuffixRegex = new($@"(?:^|[\s\-–—\u0096(\[,]+)(?:{_versionPattern})[\s.)\]]*$", _regexOptions, _regexTimeout);
+
+		/// <summary>
+		/// Matches brackets that contain a version marker, e.g. "(versch. Sprachen OmU)".
+		/// </summary>
+		private static readonly Regex _titleBracketRegex = new($@"\s*(?:\([^()]*(?:{_versionPattern})[^()]*\)|\[[^\[\]]*(?:{_versionPattern})[^\[\]]*\])", _regexOptions, _regexTimeout);
+
+		/// <summary>
+		/// Matches a version marker after a dash, including everything behind it, e.g. "- engl. OmU mit Einführung".
+		/// </summary>
+		private static readonly Regex _titleNoteRegex = new($@"\s+[\-–—\u0096]\s+(?:{_versionPattern})(?:[\s,;:].*)?$", _regexOptions, _regexTimeout);
 
 		/// <summary>
 		/// Matches a version marker that is used as a prefix inside a title, e.g. "OmU-Sneak-Preview" or "OmU: Title".
@@ -191,11 +212,8 @@ namespace backend.Helpers
 					// The enum values are ordered from the least to the most specific type
 					dubType = matchType > dubType ? matchType : dubType;
 
-					var languageGroup = match.Groups["lang"];
-					if (language is null && languageGroup.Success)
-					{
-						language = GetLanguageFromWord(languageGroup.Captures[0].Value);
-					}
+					// Unknown abbreviations like "restaur." are skipped, they are most likely not a language
+					language ??= match.Groups["lang"].Captures.Select(c => GetLanguageFromWord(c.Value)).FirstOrDefault(l => l is not null);
 				}
 			}
 
@@ -227,7 +245,9 @@ namespace backend.Helpers
 		/// </summary>
 		public static string RemoveVersion(string title)
 		{
-			var result = _titleSuffixRegex.Replace(title, string.Empty);
+			var result = _titleBracketRegex.Replace(title, string.Empty);
+			result = _titleNoteRegex.Replace(result, string.Empty);
+			result = _titleSuffixRegex.Replace(result, string.Empty);
 			result = _titlePrefixRegex.Replace(result, string.Empty).Trim();
 			return result.Length > 0 ? result : title.Trim();
 		}
@@ -241,12 +261,12 @@ namespace backend.Helpers
 			return match.Groups["omu"].Success ? ShowTimeDubType.Subtitled : ShowTimeDubType.OriginalVersion;
 		}
 
-		private static ShowTimeLanguage GetLanguageFromWord(string word)
+		private static ShowTimeLanguage? GetLanguageFromWord(string word)
 		{
 			word = word.TrimEnd('.');
 			var languageWords = Array.Find(_languageWords, e => e.Abbreviations.Contains(word, StringComparer.OrdinalIgnoreCase))
 				?? Array.Find(_languageWords, e => Array.Exists(e.Names, n => word.StartsWith(n, StringComparison.OrdinalIgnoreCase)));
-			return languageWords?.Language ?? ShowTimeLanguage.Other;
+			return languageWords?.Language;
 		}
 
 		private static string BuildLanguagePattern()

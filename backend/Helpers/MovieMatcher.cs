@@ -40,19 +40,55 @@ public static class MovieMatcher
 	public static MovieCandidate? FindBest(MovieIdentity movie, IEnumerable<MovieCandidate> candidates, DateTime today)
 	{
 		return candidates
-			.Select((candidate, index) => (candidate, index, score: GetScore(movie, candidate.Identity)))
+			.Select((candidate, index) => (candidate, index, score: GetTmdbScore(movie, candidate.Identity)))
 			.Where(e => e.score >= _acceptedScore)
 			.OrderByDescending(e => e.score + GetPreference(movie, e.candidate, today))
 			.ThenBy(e => e.index)
 			.FirstOrDefault().candidate;
 	}
 
-	public static bool IsSameMovie(MovieIdentity first, MovieIdentity second)
+	/// <summary>
+	/// Selects the movie of another cinema that is the same one. Null if there is none.
+	/// </summary>
+	public static T? FindSame<T>(MovieIdentity movie, IEnumerable<T> movies, Func<T, MovieIdentity> getIdentity) where T : class
 	{
-		return GetTitleMatch(first, second) >= TitleMatch.Near && GetScore(first, second) >= _acceptedScore;
+		return movies
+			.Select(other => (other, score: GetCinemaScore(movie, getIdentity(other))))
+			.Where(e => e.score >= _acceptedScore)
+			.OrderByDescending(e => e.score)
+			.FirstOrDefault().other;
 	}
 
-	public static bool IsCertain(MovieIdentity movie, MovieIdentity candidate) => GetScore(movie, candidate) >= _certainScore;
+	public static bool IsCertain(MovieIdentity movie, MovieIdentity candidate) => GetTmdbScore(movie, candidate) >= _certainScore;
+
+	/// <summary>
+	/// Compares a movie of a cinema with one from TMDb.
+	/// </summary>
+	private static int GetTmdbScore(MovieIdentity movie, MovieIdentity candidate)
+	{
+		// TMDb has entries without any data. If there is something to compare, a missing value is suspicious.
+		var isEmpty = candidate.Year is null && candidate.Runtime is null && (movie.Year ?? movie.Runtime) is not null;
+		return isEmpty ? 0 : GetScore(GetTitleMatch(movie, candidate), GetYearScore(movie.Year, candidate.Year), GetRuntimeScore(movie.Runtime, candidate.Runtime));
+	}
+
+	/// <summary>
+	/// Compares the movies of two cinemas. The result doesn't depend on their order.
+	/// </summary>
+	private static int GetCinemaScore(MovieIdentity first, MovieIdentity second)
+	{
+		var titleMatch = GetTitleMatch(first, second);
+		var yearScore = GetYearScore(first.Year, second.Year);
+		// Each of the cinemas could provide the length of the whole event.
+		var runtimeScore = Math.Max(GetRuntimeScore(first.Runtime, second.Runtime), GetRuntimeScore(second.Runtime, first.Runtime));
+
+		return titleMatch switch
+		{
+			< TitleMatch.Typo => 0,
+			// A different letter is only a typo if something else fits. TMDb can still find out that it's the same movie.
+			TitleMatch.Typo when yearScore <= 0 && runtimeScore <= 0 => 0,
+			_ => GetScore(titleMatch, yearScore, runtimeScore),
+		};
+	}
 
 	private static TitleMatch GetTitleMatch(MovieIdentity movie, MovieIdentity candidate)
 	{
@@ -62,25 +98,18 @@ public static class MovieMatcher
 			.Max();
 	}
 
-	private static int GetScore(MovieIdentity movie, MovieIdentity candidate)
+	private static int GetScore(TitleMatch titleMatch, int yearScore, int runtimeScore)
 	{
-		var titleScore = GetTitleMatch(movie, candidate) switch
+		var titleScore = titleMatch switch
 		{
 			TitleMatch.Exact => 60,
-			TitleMatch.Near => 50,
+			TitleMatch.Near or TitleMatch.Typo => 50,
 			TitleMatch.Partial => 25,
 			TitleMatch.Word => 10,
 			_ => 0,
 		};
 
-		// TMDb has entries without any data. If there is something to compare, a missing value is suspicious.
-		var isEmpty = candidate.Year is null && candidate.Runtime is null && (movie.Year ?? movie.Runtime) is not null;
-		if (titleScore == 0 || isEmpty)
-		{
-			return 0;
-		}
-
-		return titleScore + GetYearScore(movie.Year, candidate.Year) + GetRuntimeScore(movie.Runtime, candidate.Runtime);
+		return titleScore == 0 ? 0 : titleScore + yearScore + runtimeScore;
 	}
 
 	private static int GetYearScore(int? year, int? candidateYear)
@@ -128,7 +157,7 @@ public static class MovieMatcher
 	private static double GetPreference(MovieIdentity movie, MovieCandidate candidate, DateTime today)
 	{
 		// Cinemaxx provides the original title as well, so a movie that fits to both is the better one.
-		var fittingTitles = movie.Titles.Count(t => candidate.Identity.Titles.Any(c => MovieTitleComparer.Compare(t, c) >= TitleMatch.Near));
+		var fittingTitles = movie.Titles.Count(t => candidate.Identity.Titles.Any(c => MovieTitleComparer.Compare(t, c) >= TitleMatch.Typo));
 		var preference = (5.0 * fittingTitles) + Math.Min(15, 8 * Math.Log10(1 + candidate.Popularity));
 
 		// Cinemas rarely show a single short film.

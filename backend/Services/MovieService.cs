@@ -28,16 +28,8 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		var existingMovie = await FindMovieAsync(movie);
 		if (existingMovie is not null)
 		{
-			if (existingMovie.Rating is MovieRating.Unknown && movie.Rating is not MovieRating.Unknown)
-			{
-				existingMovie.Rating = movie.Rating;
-			}
-			if (!HasKnownRuntime(existingMovie) && HasKnownRuntime(movie))
-			{
-				existingMovie.Runtime = movie.Runtime;
-			}
+			AddMissingData(existingMovie, movie);
 			await AddOriginalLanguageAsync(existingMovie);
-
 			return existingMovie;
 		}
 		// If it's not in the database, query TMDb
@@ -47,7 +39,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		existingMovie = await FindMovieAsync(movie);
 		if (existingMovie is not null)
 		{
-			existingMovie.OriginalLanguage ??= movie.OriginalLanguage;
+			AddMissingData(existingMovie, movie);
 			return existingMovie;
 		}
 
@@ -61,6 +53,22 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		// If the movie is still not in the database, create it
 		await AddMovieAsync(movie);
 		return movie;
+	}
+
+	/// <summary>
+	/// Adds data to a stored movie that the previous cinemas didn't provide.
+	/// </summary>
+	private static void AddMissingData(Movie existingMovie, Movie movie)
+	{
+		if (existingMovie.Rating is MovieRating.Unknown)
+		{
+			existingMovie.Rating = movie.Rating;
+		}
+		if (!HasKnownRuntime(existingMovie) && HasKnownRuntime(movie))
+		{
+			existingMovie.Runtime = movie.Runtime;
+		}
+		existingMovie.OriginalLanguage ??= movie.OriginalLanguage;
 	}
 
 	public async Task<Movie> CreateAsync(string displayName)
@@ -93,9 +101,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			return await query.FirstOrDefaultAsync(m => m.TmdbId == movie.TmdbId);
 		}
 
-		var identity = GetIdentity(movie);
-		var movies = await query.ToListAsync();
-		return movies.Find(m => MovieMatcher.IsSameMovie(identity, GetIdentity(m)));
+		return MovieMatcher.FindSame(GetIdentity(movie), await query.ToListAsync(), GetIdentity);
 	}
 
 	/// <summary>
