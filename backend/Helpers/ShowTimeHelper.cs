@@ -61,13 +61,20 @@ namespace backend.Helpers
 		private const string _notPartial = @"(?<!\bteil?w(?:eise|\.)?\s*(?:\p{L}+\.?\s*)?)";
 
 		private const string _subtitles = @"(?:Untertitel\p{L}*|UT)";
-		private const string _original = @"(?:Original(?:version|fassung|ton)?|OV)";
+		private const string _original = @"(?:Original(?:version|fassung|ton)?|OV|(?-i:OF))";
+		private const string _german = @"(?:deutsch\p{L}*|dt\.?)";
+		private const string _english = @"engl\p{L}*\.?";
+		private const string _and = @"\s*(?:und|[&/,+])\s*";
+
+		// Showings with German and English subtitles count as OmU, because the German ones are more relevant here.
+		private const string _withSubtitles =
+			@"mit\s+(?:(?:" + _german + "(?:" + _and + _english + ")?|" + _english + _and + _german + @")\s+)?" + _subtitles;
 
 		private const string _subtitledEnglishPattern =
-			@"Om(?:e|en|engl?)\.?\s?U|OmU\s+engl\.?\s*UT|(?:" + _original + @"\s+)?mit\s+engl\p{L}*\.?\s+" + _subtitles;
+			@"Om(?:e|en|engl?)\.?\s?U|OmU\s+engl\.?\s*UT|(?:" + _original + @"\s+)?mit\s+" + _english + @"\s+" + _subtitles;
 
 		private const string _subtitledPattern =
-			@"Omd?U|" + _original + @"\s+mit\s+(?:(?:deutsch\p{L}*|dt\.?)\s+)?" + _subtitles;
+			@"Omd?U|" + _original + @"\s+" + _withSubtitles;
 
 		private const string _originalVersionPattern =
 			@"Original\s?(?:version|fassung)|(?-i:OV)";
@@ -91,6 +98,7 @@ namespace backend.Helpers
 		private static readonly string _versionPattern =
 			$@"{_notPartial}(?:(?:{_languagesPattern}[\s-]*|{_letterBefore})"
 			+ $@"(?:(?<omeu>{_subtitledEnglishPattern})|(?<omu>{_subtitledPattern})|(?<ov>{_originalVersionPattern})){_letterAfter}"
+			+ $@"|{_languagesPattern}\s*(?<omu>{_withSubtitles}){_letterAfter}"
 			+ $@"|{_languagesPattern}\s*(?<ov>(?-i:OF)|Original){_letterAfter})";
 
 		private static readonly Regex _languageRegex = new($"{_letterBefore}(?:{_languagePattern}){_letterAfter}", _regexOptions, _regexTimeout);
