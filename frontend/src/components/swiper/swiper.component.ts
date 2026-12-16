@@ -102,7 +102,10 @@ export default class SwiperElement extends HTMLElement {
   connectedCallback() {
     this.clearSlides();
     this.scrollSnapSlider.addEventListener('mousedown', this.handleMouseDown);
-    this.scrollSnapSlider.addEventListener('click', this.handleClick);
+    // Runs before the click handlers of the slides, so they can check if the click was canceled
+    this.scrollSnapSlider.addEventListener('click', this.handleClick, {
+      capture: true,
+    });
     // Detect if the user has swiped to the last page and load more data
     this.scrollSnapSliderEl.addEventListener('scroll', () => {
       this.handleScrollThresholdReached();
@@ -120,7 +123,9 @@ export default class SwiperElement extends HTMLElement {
       'mousedown',
       this.handleMouseDown,
     );
-    this.scrollSnapSlider.removeEventListener('click', this.handleClick);
+    this.scrollSnapSlider.removeEventListener('click', this.handleClick, {
+      capture: true,
+    });
     this.shadow
       .safeQuerySelector('#swipe-left')
       .removeEventListener('click', this.handleSwipeLeft);

@@ -13,34 +13,35 @@ namespace backend.Helpers
 		/// The words used for a language.
 		/// </summary>
 		/// <param name="Language">The language.</param>
-		/// <param name="Names">Full names without inflection, in German and English. They are matched case-insensitively.</param>
+		/// <param name="Names">Full names without inflection, in German and English. They are matched case-insensitively,
+		/// the first one is also the name that is shown to the user.</param>
 		/// <param name="Abbreviations">Abbreviations as used in front of OmU/OV, without the trailing dot.</param>
 		/// <param name="Codes">ISO 639 language codes and other codes used by the cinemas.</param>
 		private sealed record LanguageWords(ShowTimeLanguage Language, string[] Names, string[] Abbreviations, string[] Codes);
 
 		private static readonly LanguageWords[] _languageWords =
 		[
-			new(ShowTimeLanguage.German, ["deutsch", "german"], ["dt", "dtsch", "deu"], ["DE", "DEU", "GER"]),
-			new(ShowTimeLanguage.English, ["englisch", "english"], ["engl", "eng"], ["EN", "ENG"]),
-			new(ShowTimeLanguage.Danish, ["dänisch", "danish"], ["dän"], ["DA", "DAN", "DK"]),
-			new(ShowTimeLanguage.French, ["französisch", "french"], ["franz", "frz", "frnz"], ["FR", "FRA"]),
-			new(ShowTimeLanguage.Spanish, ["spanisch", "spanish"], ["span"], ["ES", "SPA", "SP"]),
-			new(ShowTimeLanguage.Italian, ["italienisch", "italian"], ["ital"], ["IT", "ITA"]),
-			new(ShowTimeLanguage.Turkish, ["türkisch", "turkish"], ["türk", "trk"], ["TR", "TUR"]),
-			new(ShowTimeLanguage.Russian, ["russisch", "russian"], ["russ", "rus"], ["RU", "RUS"]),
-			new(ShowTimeLanguage.Japanese, ["japanisch", "japanese"], ["jap", "japan"], ["JA", "JP", "JPN"]),
-			new(ShowTimeLanguage.Korean, ["koreanisch", "korean"], ["kor", "korean"], ["KO", "KR", "KOR"]),
-			new(ShowTimeLanguage.Hindi, ["hindi"], ["hind", "hin"], ["HI", "HIN"]),
-			new(ShowTimeLanguage.Polish, ["polnisch", "polish"], ["poln", "pol"], ["PL", "POL"]),
-			new(ShowTimeLanguage.Arabic, ["arabisch", "arabic"], ["arab"], ["AR", "ARA", "ARAB"]),
-			new(ShowTimeLanguage.Swedish, ["schwedisch", "swedish"], ["schwed"], ["SV", "SWE"]),
-			new(ShowTimeLanguage.Catalan, ["katalanisch", "catalan"], ["kat"], ["CA", "CAT"]),
-			new(ShowTimeLanguage.Chinese, ["chinesisch", "chinese", "kantonesisch", "cantonese", "mandarinisch", "mandarinsch", "mandarin"], ["chin", "kant", "mand"], ["ZH", "CN", "ZHO", "CHI"]),
-			new(ShowTimeLanguage.Dutch, ["niederländisch", "dutch"], ["niederl", "niedrl", "holl"], ["NL", "NLD", "DUT"]),
+			new(ShowTimeLanguage.German, ["Deutsch", "german"], ["dt", "dtsch", "deu"], ["DE", "DEU", "GER"]),
+			new(ShowTimeLanguage.English, ["Englisch", "english"], ["engl", "eng"], ["EN", "ENG"]),
+			new(ShowTimeLanguage.Danish, ["Dänisch", "danish"], ["dän"], ["DA", "DAN", "DK"]),
+			new(ShowTimeLanguage.French, ["Französisch", "french"], ["franz", "frz", "frnz"], ["FR", "FRA"]),
+			new(ShowTimeLanguage.Spanish, ["Spanisch", "spanish"], ["span"], ["ES", "SPA", "SP"]),
+			new(ShowTimeLanguage.Italian, ["Italienisch", "italian"], ["ital"], ["IT", "ITA"]),
+			new(ShowTimeLanguage.Turkish, ["Türkisch", "turkish"], ["türk", "trk"], ["TR", "TUR"]),
+			new(ShowTimeLanguage.Russian, ["Russisch", "russian"], ["russ", "rus"], ["RU", "RUS"]),
+			new(ShowTimeLanguage.Japanese, ["Japanisch", "japanese"], ["jap", "japan"], ["JA", "JP", "JPN"]),
+			new(ShowTimeLanguage.Korean, ["Koreanisch", "korean"], ["kor", "korean"], ["KO", "KR", "KOR"]),
+			new(ShowTimeLanguage.Hindi, ["Hindi"], ["hind", "hin"], ["HI", "HIN"]),
+			new(ShowTimeLanguage.Polish, ["Polnisch", "polish"], ["poln", "pol"], ["PL", "POL"]),
+			new(ShowTimeLanguage.Arabic, ["Arabisch", "arabic"], ["arab"], ["AR", "ARA", "ARAB"]),
+			new(ShowTimeLanguage.Swedish, ["Schwedisch", "swedish"], ["schwed"], ["SV", "SWE"]),
+			new(ShowTimeLanguage.Catalan, ["Katalanisch", "catalan"], ["kat"], ["CA", "CAT"]),
+			new(ShowTimeLanguage.Chinese, ["Chinesisch", "chinese", "kantonesisch", "cantonese", "mandarinisch", "mandarinsch", "mandarin"], ["chin", "kant", "mand"], ["ZH", "CN", "ZHO", "CHI"]),
+			new(ShowTimeLanguage.Dutch, ["Niederländisch", "dutch"], ["niederl", "niedrl", "holl"], ["NL", "NLD", "DUT"]),
 			// CineStar uses ISO 639, so UK is Ukrainian and not the United Kingdom.
-			new(ShowTimeLanguage.Ukrainian, ["ukrainisch", "ukrainian"], ["ukr"], ["UK", "UKR"]),
+			new(ShowTimeLanguage.Ukrainian, ["Ukrainisch", "ukrainian"], ["ukr"], ["UK", "UKR"]),
 			new(ShowTimeLanguage.Other,
-				["andere", "verschiedene", "afrikaans", "albanisch", "armenisch", "baskisch", "bengalisch", "bosnisch", "bulgarisch",
+				["Andere", "verschiedene", "afrikaans", "albanisch", "armenisch", "baskisch", "bengalisch", "bosnisch", "bulgarisch",
 				"estnisch", "farsi", "filipino", "finnisch", "flämisch", "georgisch", "griechisch", "greek", "hebräisch", "hebrew", "indonesisch", "isländisch",
 				"jiddisch", "kroatisch", "kurdisch", "lettisch", "litauisch", "malayalam", "mongolisch",
 				"norwegisch", "norwegian", "persisch", "persian", "portugiesisch", "portuguese", "punjabi", "rumänisch", "romanian",
@@ -130,29 +131,7 @@ namespace backend.Helpers
 
 		public static string GetLanguageName(ShowTimeLanguage language)
 		{
-			return language switch
-			{
-				ShowTimeLanguage.German => "Deutsch",
-				ShowTimeLanguage.English => "Englisch",
-				ShowTimeLanguage.Danish => "Dänisch",
-				ShowTimeLanguage.French => "Französisch",
-				ShowTimeLanguage.Spanish => "Spanisch",
-				ShowTimeLanguage.Italian => "Italienisch",
-				ShowTimeLanguage.Turkish => "Türkisch",
-				ShowTimeLanguage.Russian => "Russisch",
-				ShowTimeLanguage.Japanese => "Japanisch",
-				ShowTimeLanguage.Korean => "Koreanisch",
-				ShowTimeLanguage.Hindi => "Hindi",
-				ShowTimeLanguage.Polish => "Polnisch",
-				ShowTimeLanguage.Arabic => "Arabisch",
-				ShowTimeLanguage.Swedish => "Schwedisch",
-				ShowTimeLanguage.Catalan => "Katalanisch",
-				ShowTimeLanguage.Chinese => "Chinesisch",
-				ShowTimeLanguage.Dutch => "Niederländisch",
-				ShowTimeLanguage.Ukrainian => "Ukrainisch",
-				ShowTimeLanguage.Other => "Andere",
-				_ => "Unbekannt",
-			};
+			return Array.Find(_languageWords, e => e.Language == language)?.Names[0] ?? "Unbekannt";
 		}
 
 		public static string GetTypeName(ShowTimeDubType type)

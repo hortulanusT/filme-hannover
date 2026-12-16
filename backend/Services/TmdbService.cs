@@ -48,7 +48,7 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 			}
 		}
 
-		var match = MovieMatcher.FindBest(movie, candidates.Values, DateTime.Today);
+		var match = MovieMatcher.FindBest(movie, candidates.Values);
 		logger.LogDebug("TMDb match for {Titles}: {Id}", string.Join(" | ", movie.Titles), match?.Id);
 		return match is null ? null : await GetMovieAsync(match.Id);
 	}
