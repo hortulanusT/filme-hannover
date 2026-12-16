@@ -1,4 +1,5 @@
-﻿using backend.Models;
+﻿using backend.Helpers;
+using backend.Models;
 using backend.Services;
 using CsvHelper;
 using CsvHelper.Configuration.Attributes;
@@ -22,7 +23,7 @@ public sealed class CsvEntry
 	public MovieRating? Rating { get; init; } = MovieRating.Unknown;
 
 	[Optional]
-	public ShowTimeLanguage? Language { get; init; } = ShowTimeLanguage.German;
+	public ShowTimeLanguage? Language { get; init; }
 
 	[Optional]
 	public ShowTimeDubType? DubType { get; init; } = ShowTimeDubType.Regular;
@@ -88,14 +89,15 @@ public abstract class CsvScraper(
 				url = new Uri(record.Url);
 			}
 
+			var (dubType, language) = ShowTimeHelper.NormalizeVersion(record.DubType ?? ShowTimeDubType.Regular, record.Language);
 			var showTime = new ShowTime()
 			{
 				Movie = movie,
 				StartTime = record.Time,
 				Url = url,
 				Cinema = Cinema,
-				DubType = record.DubType ?? ShowTimeDubType.Regular,
-				Language = record.Language ?? ShowTimeLanguage.German,
+				DubType = dubType,
+				Language = language,
 			};
 
 			await showTimeService.CreateAsync(showTime);
