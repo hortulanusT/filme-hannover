@@ -165,7 +165,7 @@ public partial class KoKiHannoverDeScraper(ILogger logger, MovieService movieSer
 	private static EventDetailJson? GetEventJsonFromEventPage(HtmlDocument eventPage)
 	{
 		var dateString = eventPage.DocumentNode.SelectSingleNode(_eventPageDateSelector)?.InnerText.Replace(" ab ", " ").Replace("Uhr", "").Trim();
-		var name = eventPage.DocumentNode.SelectSingleNode(_eventPageTitleSelector) is { } titleElement ? HtmlEntity.DeEntitize(titleElement.InnerText).Trim() : null;
+		var name = eventPage.DocumentNode.SelectSingleNode(_eventPageTitleSelector)?.InnerText.Trim();
 
 		if (string.IsNullOrWhiteSpace(dateString) ||
 			name is null ||
@@ -185,7 +185,7 @@ public partial class KoKiHannoverDeScraper(ILogger logger, MovieService movieSer
 	private static string GetText(HtmlNode? node)
 	{
 		// Sanitize the string
-		return HtmlEntity.DeEntitize(node?.InnerText ?? string.Empty).ReplaceLineEndings().Replace("\t", "").Trim();
+		return (node?.InnerText ?? string.Empty).ReplaceLineEndings().Replace("\t", "").Trim();
 	}
 
 	[GeneratedRegex(@"\d{1,2}.\d{2}\s*Uhr:\s*(.*)")]
@@ -200,10 +200,7 @@ public partial class KoKiHannoverDeScraper(ILogger logger, MovieService movieSer
 
 		if (eventHtmlJson?.Success == true)
 		{
-			var eventHtml = string.Concat(eventHtmlJson.Items);
-			var doc = new HtmlDocument();
-			doc.LoadHtml(eventHtml);
-			return doc;
+			return HtmlHelper.Load(string.Concat(eventHtmlJson.Items));
 		}
 
 		return null;
