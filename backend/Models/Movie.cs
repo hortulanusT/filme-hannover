@@ -53,6 +53,11 @@ public class Movie
 	public int? TmdbId { get; set; }
 
 	/// <summary>
+	/// The ID on IMDb, e.g. "tt0111161". Null if there is no match on TMDb or TMDb doesn't know it.
+	/// </summary>
+	public string? ImdbId { get; set; }
+
+	/// <summary>
 	/// The ISO 639-1 code of the original language, e.g. "de". Null if it's unknown.
 	/// </summary>
 	public string? OriginalLanguage { get; set; }

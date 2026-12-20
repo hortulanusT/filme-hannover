@@ -12,4 +12,6 @@ export default class Movie extends Entity<CinemaDb> {
   originalLanguage!: string | null;
   /** null if there is no match on TMDb */
   tmdbId!: number | null;
+  /** e.g. "tt0111161", null if it's unknown */
+  imdbId!: string | null;
 }
