@@ -86,6 +86,16 @@ public static partial class MovieTitleComparer
 	}
 
 	/// <summary>
+	/// Checks if a title consists of several titles of the same movie, e.g. "Comédie Française - De la Comédie-Française"
+	/// with the German and the original one. Every part has to be a complete title, so other movies of a series don't fit.
+	/// </summary>
+	public static bool IsCombinationOf(string title, IReadOnlyCollection<string> titles)
+	{
+		var segments = GetSegments(title);
+		return segments.Length > 1 && Array.TrueForAll(segments, s => titles.Any(t => Compare(s, t) >= TitleMatch.Near));
+	}
+
+	/// <summary>
 	/// Gets the search terms for a title, the most promising ones first.
 	/// </summary>
 	public static IEnumerable<string> GetSearchTerms(string title)
