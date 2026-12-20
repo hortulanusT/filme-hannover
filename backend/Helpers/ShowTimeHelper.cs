@@ -197,6 +197,24 @@ namespace backend.Helpers
 		/// </returns>
 		public static (ShowTimeDubType DubType, ShowTimeLanguage Language) GetVersion(params string?[] texts)
 		{
+			var (dubType, language) = FindVersion(texts);
+			return NormalizeVersion(dubType, language);
+		}
+
+		/// <summary>
+		/// Like <see cref="GetVersion"/>, but without any version marker the version stays unknown. It's for cinemas that
+		/// only name the version of some showings, so a showing without one isn't necessarily in German.
+		/// </summary>
+		public static (ShowTimeDubType DubType, ShowTimeLanguage Language) GetVersionOrUnknown(params string?[] texts)
+		{
+			var (dubType, language) = FindVersion(texts);
+			return dubType is ShowTimeDubType.Regular && language is null
+				? (ShowTimeDubType.Regular, ShowTimeLanguage.Unknown)
+				: NormalizeVersion(dubType, language);
+		}
+
+		private static (ShowTimeDubType DubType, ShowTimeLanguage? Language) FindVersion(string?[] texts)
+		{
 			var dubType = ShowTimeDubType.Regular;
 			ShowTimeLanguage? language = null;
 
@@ -213,7 +231,7 @@ namespace backend.Helpers
 				}
 			}
 
-			return NormalizeVersion(dubType, language);
+			return (dubType, language);
 		}
 
 		/// <summary>
