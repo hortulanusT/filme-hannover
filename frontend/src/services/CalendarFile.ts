@@ -16,8 +16,8 @@ export function createCalendarFile(event: EventData, suffix: string): File {
     'VERSION:2.0',
     'PRODID:-//filme-hannover.de//Kinoprogramm//DE',
     'BEGIN:VEVENT',
-    // The same showing always gets the same ID, so adding it twice doesn't create duplicates.
-    `UID:${start}-${encodeURIComponent(url)}@filme-hannover.de`,
+    // The ID comes from the backend, so adding a showing from both doesn't create duplicates.
+    `UID:${event.calendarId ?? `${start}-${encodeURIComponent(url)}@filme-hannover.de`}`,
     `DTSTAMP:${formatDate(new Date())}`,
     `DTSTART:${start}`,
     `DTEND:${formatDate(event.endTime)}`,

@@ -15,6 +15,7 @@ export class EventData {
     this.iconClass = cinema.iconClass;
     this.url = showTime.url;
     this.infos = showTime.infos ?? [];
+    this.calendarId = showTime.calendarId;
   }
 
   startTime: Date;
@@ -27,4 +28,5 @@ export class EventData {
   iconClass: string;
   url: URL;
   infos: ShowTimeInfo[];
+  calendarId?: string;
 }

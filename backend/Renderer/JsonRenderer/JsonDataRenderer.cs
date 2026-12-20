@@ -51,6 +51,11 @@ public record ShowTimeDto
 	public bool IsOriginal { get; init; }
 	public IEnumerable<ShowTimeInfo> Infos { get; init; } = [];
 	public required Uri Url { get; init; }
+
+	/// <summary>
+	/// The ID in calendar files.
+	/// </summary>
+	public required string CalendarId { get; init; }
 }
 
 public class JsonDataRenderer(DatabaseContext context) : IRenderer
@@ -116,6 +121,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				IsOriginal = s.IsOriginal(),
 				Infos = s.GetInfos(),
 				Url = s.Url ?? s.Cinema.Url,
+				CalendarId = s.GetCalendarId(),
 			})
 			.ToList();
 

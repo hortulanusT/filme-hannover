@@ -17,6 +17,7 @@ export default class ShowTime extends Entity<CinemaDb> {
     dubType: ShowTimeDubType,
     isOriginal: boolean,
     infos: ShowTimeInfo[],
+    calendarId: string,
   ) {
     super();
     this.id = id;
@@ -30,6 +31,7 @@ export default class ShowTime extends Entity<CinemaDb> {
     this.dubType = dubType;
     this.isOriginal = isOriginal;
     this.infos = infos;
+    this.calendarId = calendarId;
   }
 
   id!: number;
@@ -47,4 +49,6 @@ export default class ShowTime extends Entity<CinemaDb> {
   isOriginal!: boolean;
   /** Missing if the browser still uses older data */
   infos?: ShowTimeInfo[];
+  /** The ID in calendar files, the same as in the ones of the backend. Missing if the browser still uses older data */
+  calendarId?: string;
 }
