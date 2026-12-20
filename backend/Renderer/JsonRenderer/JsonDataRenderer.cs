@@ -98,7 +98,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 			.Select(s => new ShowTimeDto
 			{
 				Id = s.Id,
-				Date = s.StartTime.ToUniversalTime().Date,
+				Date = s.GetDay(),
 				StartTime = s.StartTime.ToUniversalTime(),
 				EndTime = s.GetEndTime().ToUniversalTime(),
 				Movie = s.Movie.Id,
