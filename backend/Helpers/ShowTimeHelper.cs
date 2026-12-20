@@ -179,6 +179,15 @@ namespace backend.Helpers
 		}
 
 		/// <summary>
+		/// Gets the ISO 639-1 code of a language, e.g. "en".
+		/// </summary>
+		/// <returns>The code or null for <see cref="ShowTimeLanguage.Other"/> and <see cref="ShowTimeLanguage.Unknown"/>.</returns>
+		public static string? GetLanguageCode(ShowTimeLanguage language)
+		{
+			return language is ShowTimeLanguage.Other ? null : Array.Find(_languageWords, e => e.Language == language)?.Codes[0].ToLowerInvariant();
+		}
+
+		/// <summary>
 		/// Gets the version and language of a showtime from texts such as the title, notes or the description of a movie.
 		/// </summary>
 		/// <param name="texts">The texts to search, the most specific one first.</param>
