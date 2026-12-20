@@ -294,7 +294,7 @@ public static partial class MovieTitleComparer
 		return withoutConjunctions.Length > 0 ? withoutConjunctions : words;
 	}
 
-	private const string _labels = @"Best of Cinema|Senioren-?kino|Mitmach-?kino|CineSpecial|(?:Early\s+)?Fan[\s-]Preview|(?:The\s+)?Final Cut|Director'?s Cut|Extended (?:Version|Cut|Edition)|Preview|Vorpremiere|Wiederaufführung|Anime Nights \d{4}";
+	private const string _labels = @"Best of Cinema|Das Kinoerlebnis|Dinner-?kino|Senioren-?kino|Mitmach-?kino|CineSpecial|(?:Early\s+)?Fan[\s-]Preview|(?:The\s+)?Final Cut|Director'?s Cut|Extended (?:Version|Cut|Edition)|Preview|Vorpremiere|Wiederaufführung|Anime Nights \d{4}";
 
 	// There can be more than one label at the end
 	[GeneratedRegex(@"(?:(?:\s*[-–:|]\s*['""‘’“”„]?|\s+['""‘’“”„])(?:" + _labels + @")['""‘’“”]?\s*)+$", RegexOptions.IgnoreCase)]
