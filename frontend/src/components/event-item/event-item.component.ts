@@ -150,12 +150,9 @@ export default class EventItemElement extends HTMLElement {
       getShowTimeFilterDubType(event.dubType, event.language) ===
       ShowTimeDubType.Regular;
     if (isRegular && event.language === ShowTimeLanguage.German) {
-      // Either the cinema or TMDb says that this is a German movie. This is only
-      // a hint, the showing is still filtered like any other regular one.
-      const isGermanMovie =
-        event.dubType === ShowTimeDubType.OriginalVersion ||
-        event.originalLanguage === 'de';
-      return isGermanMovie ? '(dt.\xa0Original)' : '';
+      // This is only a hint for German movies, the showing is still filtered like
+      // any other regular one.
+      return event.isOriginal ? '(dt.\xa0Original)' : '';
     }
 
     return EventItemElement.BuildSuffixString(

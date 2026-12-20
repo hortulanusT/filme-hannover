@@ -27,6 +27,17 @@ public class ShowTime
         return EndTime ?? (StartTime.ToUniversalTime() + (Movie.Runtime ?? Constants.AverageMovieRuntime)).ToLocalTime();
     }
 
+    /// <summary>
+    /// Returns if the movie is shown in its original version, with or without subtitles. Cinemas usually don't mention it
+    /// for German movies, so the original language of the movie decides it for regular showings.
+    /// </summary>
+    public bool IsOriginal()
+    {
+        return DubType is not ShowTimeDubType.Regular
+            || (Language is ShowTimeLanguage.German or ShowTimeLanguage.Unknown
+                && "de".Equals(Movie.OriginalLanguage, StringComparison.OrdinalIgnoreCase));
+    }
+
     public string GetShowTimeSuffix()
     {
         if (DubType == ShowTimeDubType.Regular && Language == ShowTimeLanguage.German)
