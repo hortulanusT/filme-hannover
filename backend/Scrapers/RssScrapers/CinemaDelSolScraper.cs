@@ -48,7 +48,7 @@ public partial class CinemaDelSolScraper(ILogger<CinemaDelSolScraper> logger, Mo
 			}
 
 			var dateStr = match.Groups[1].Value.Trim();
-			var title = ShowTimeHelper.RemoveVersion(match.Groups[2].Value);
+			var title = match.Groups[2].Value.Trim();
 
 			var date = DateTime.ParseExact(dateStr, "dd.MM.yy", CultureInfo.InvariantCulture);
 			date = GetSunsetDateTime(date);
