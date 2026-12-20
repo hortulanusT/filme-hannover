@@ -54,7 +54,8 @@ namespace backend.Helpers
 		];
 
 		private static readonly TimeSpan _regexTimeout = TimeSpan.FromSeconds(1);
-		private const RegexOptions _regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+		// The patterns are long and used for every showing
+		private const RegexOptions _regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled;
 
 		private const string _letterBefore = @"(?<!\p{L})";
 		private const string _letterAfter = @"(?!\p{L})";

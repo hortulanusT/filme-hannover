@@ -14,51 +14,46 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 
 	public void Render(string path)
 	{
-		var moviesAll = context.Movies.Include(e => e.Cinemas).Include(e => e.ShowTimes).ToList();
+		var showTimes = context.ShowTime.Include(e => e.Movie).Include(e => e.Cinema).ToList();
 		var allCinemas = new CinemaInfo("Alle Kinos", "#ffffff");
 		_cinemaInfos.Add(allCinemas);
-		WriteCalendarToFile(moviesAll, Path.Combine(path, allCinemas.CalendarFile));
+		WriteCalendarToFile(showTimes, Path.Combine(path, allCinemas.CalendarFile));
 
 		foreach (var cinema in context.Cinema.OrderBy(e => e.DisplayName).ToList())
 		{
 			var cinemaInfo = new CinemaInfo(cinema);
 			_cinemaInfos.Add(cinemaInfo);
-
-			var movies = context.Movies.Include(e => e.ShowTimes).ThenInclude(e => e.Cinema).Where(e => e.Cinemas.Contains(cinema));
-			WriteCalendarToFile(movies, Path.Combine(path, cinemaInfo.CalendarFile), cinema);
+			WriteCalendarToFile(showTimes.Where(e => e.Cinema.Id == cinema.Id), Path.Combine(path, cinemaInfo.CalendarFile));
 		}
 	}
 
-	private static void WriteCalendarToFile(IEnumerable<Movie> movies, string path, Cinema? cinema = null)
+	private static void WriteCalendarToFile(IEnumerable<ShowTime> showTimes, string path)
 	{
-		var calendar = RenderCalendar(movies, cinema);
+		var calendar = RenderCalendar(showTimes);
 		var serializer = new CalendarSerializer();
 		var serializedCalendar = serializer.SerializeToString(calendar);
 		File.WriteAllText(path, serializedCalendar);
 	}
 
-	private static Calendar RenderCalendar(IEnumerable<Movie> movies, Cinema? cinema = null)
+	private static Calendar RenderCalendar(IEnumerable<ShowTime> showTimes)
 	{
 		var calendar = new Calendar();
-		foreach (var movie in movies)
+		foreach (var showTime in showTimes)
 		{
-			foreach (var showTime in movie.ShowTimes.Where(e => cinema is null || e.Cinema.Id == cinema.Id))
+			var calendarEvent = new CalendarEvent
 			{
-				var calendarEvent = new CalendarEvent
-				{
-					Uid = showTime.GetCalendarId(),
-					Start = new CalDateTime(showTime.StartTime, "Europe/Berlin"),
-					End = new CalDateTime(showTime.GetEndTime(), "Europe/Berlin"),
-					Summary = GetSummary(showTime),
-					Location = showTime.Cinema.DisplayName,
-					Organizer = new Organizer() { CommonName = showTime.Cinema.DisplayName, Value = showTime.Cinema.Url },
-				};
-				if (showTime.Url is not null)
-				{
-					calendarEvent.Url = showTime.Url;
-				}
-				calendar.Events.Add(calendarEvent);
+				Uid = showTime.GetCalendarId(),
+				Start = new CalDateTime(showTime.StartTime, "Europe/Berlin"),
+				End = new CalDateTime(showTime.GetEndTime(), "Europe/Berlin"),
+				Summary = GetSummary(showTime),
+				Location = showTime.Cinema.DisplayName,
+				Organizer = new Organizer() { CommonName = showTime.Cinema.DisplayName, Value = showTime.Cinema.Url },
+			};
+			if (showTime.Url is not null)
+			{
+				calendarEvent.Url = showTime.Url;
 			}
+			calendar.Events.Add(calendarEvent);
 		}
 		return calendar;
 	}
