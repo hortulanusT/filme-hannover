@@ -14,6 +14,7 @@ export default class ShowTime extends Entity<CinemaDb> {
     url: URL,
     language: ShowTimeLanguage,
     dubType: ShowTimeDubType,
+    isOriginal: boolean,
   ) {
     super();
     this.id = id;
@@ -25,6 +26,7 @@ export default class ShowTime extends Entity<CinemaDb> {
     this.url = url;
     this.language = language;
     this.dubType = dubType;
+    this.isOriginal = isOriginal;
   }
 
   id!: number;
@@ -36,4 +38,6 @@ export default class ShowTime extends Entity<CinemaDb> {
   url!: URL;
   language!: ShowTimeLanguage;
   dubType!: ShowTimeDubType;
+  /** The movie is shown in its original version, this includes German movies in German */
+  isOriginal!: boolean;
 }
