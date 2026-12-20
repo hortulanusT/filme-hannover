@@ -214,7 +214,8 @@ export default class CinemaDb extends Dexie {
   ): Promise<EventData[]> {
     const showTimeResults = await this.showTimes
       .where('startTime')
-      .aboveOrEqual(startDate)
+      // A day ends at 3 a.m., so the showings of the last day start before the next one has passed
+      .between(startDate, new Date(lastDay.getTime() + 27 * 60 * 60 * 1000), true)
       // Showings after midnight belong to the day before, so only the date tells the day
       .and((showTime) => showTime.date <= lastDay)
       .and((showTime) =>

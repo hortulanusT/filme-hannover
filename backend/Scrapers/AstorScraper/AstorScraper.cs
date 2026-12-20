@@ -110,7 +110,8 @@ public partial class AstorScraper : IScraper
 
 	private async Task ProcessShowTimeAsync(Movie movie, Performance performance)
 	{
-		var (type, language) = ShowTimeHelper.NormalizeVersion(GetShowTimeDubType(performance), GetShowTimeLanguage(performance.language));
+		var type = GetShowTimeDubType(performance);
+		var language = GetShowTimeLanguage(performance.language);
 
 		var performanceUrl = new Uri(_showTimeBaseUrl + $"{performance.slug}/0/0/{performance.id}");
 
