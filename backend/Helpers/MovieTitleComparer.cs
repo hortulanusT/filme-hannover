@@ -40,6 +40,7 @@ public static partial class MovieTitleComparer
 
 	private static readonly string[] _articles = ["der", "die", "das", "ein", "eine", "the", "a", "an"];
 	private static readonly string[] _conjunctions = ["und", "and"];
+	private static readonly string[] _saints = ["St.", "Saint", "Sankt"];
 
 	/// <summary>
 	/// Removes everything cinemas add to a title that isn't part of it, e.g. "Seniorenkino" or "Best of Cinema".
@@ -106,6 +107,12 @@ public static partial class MovieTitleComparer
 			terms.Add(variant);
 			// TMDb doesn't find some titles with punctuation
 			terms.Add(WhitespaceRegex().Replace(PunctuationRegex().Replace(variant, " "), " ").Trim());
+
+			// TMDb doesn't know that it's the same
+			if (SaintRegex().IsMatch(variant))
+			{
+				terms.AddRange(_saints.Select(s => SaintRegex().Replace(variant, s)));
+			}
 
 			var words = GetWords(variant);
 			if (words.Length == 2)
@@ -273,7 +280,7 @@ public static partial class MovieTitleComparer
 	}
 
 	/// <summary>
-	/// Gets the lower case words of a title without punctuation, accents and conjunctions.
+	/// Gets the lower case words of a title without punctuation, accents and conjunctions. "Saint" and "Sankt" become "st".
 	/// </summary>
 	private static string[] GetWords(string title)
 	{
@@ -290,6 +297,7 @@ public static partial class MovieTitleComparer
 		}
 
 		var words = PunctuationRegex().Replace(ApostropheRegex().Replace(builder.ToString(), string.Empty), " ").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		words = [.. words.Select(w => w is "saint" or "sankt" ? "st" : w)];
 		var withoutConjunctions = words.Where(w => !_conjunctions.Contains(w)).ToArray();
 		return withoutConjunctions.Length > 0 ? withoutConjunctions : words;
 	}
@@ -326,6 +334,9 @@ public static partial class MovieTitleComparer
 
 	[GeneratedRegex(@"[^\w\s]|_")]
 	private static partial Regex PunctuationRegex();
+
+	[GeneratedRegex(@"\b(?:Saint|Sankt|St\.?)(?=\s)", RegexOptions.IgnoreCase)]
+	private static partial Regex SaintRegex();
 
 	[GeneratedRegex(@"\s+")]
 	private static partial Regex WhitespaceRegex();
