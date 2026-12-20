@@ -14,7 +14,7 @@ export class EventData {
     this.color = cinema.color;
     this.iconClass = cinema.iconClass;
     this.url = showTime.url;
-    this.infos = showTime.infos ?? [];
+    this.infos = showTime.infos;
     this.calendarId = showTime.calendarId;
   }
 

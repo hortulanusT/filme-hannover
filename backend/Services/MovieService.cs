@@ -164,15 +164,21 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	/// <returns>The ISO 639-1 code, or null if it's unclear.</returns>
 	private static string? GetOriginalLanguage(TMDbLib.Objects.Movies.Movie tmdbMovieDetails)
 	{
-		// "xx" means no language, e.g. for silent movies
-		var spokenLanguages = tmdbMovieDetails.SpokenLanguages?.Select(l => l.Iso_639_1)
-			.Where(code => !string.IsNullOrWhiteSpace(code) && !code.Equals("xx", StringComparison.OrdinalIgnoreCase))
-			.ToList() ?? [];
+		var spokenLanguages = GetSpokenLanguages(tmdbMovieDetails);
 		if (spokenLanguages.Count == 0 || spokenLanguages.Contains(tmdbMovieDetails.OriginalLanguage, StringComparer.OrdinalIgnoreCase))
 		{
 			return tmdbMovieDetails.OriginalLanguage;
 		}
 		return spokenLanguages.Count == 1 ? spokenLanguages[0] : null;
+	}
+
+	/// <returns>The ISO 639-1 codes of the languages spoken in the movie.</returns>
+	private static List<string> GetSpokenLanguages(TMDbLib.Objects.Movies.Movie tmdbMovieDetails)
+	{
+		// "xx" means no language, e.g. for silent movies
+		return tmdbMovieDetails.SpokenLanguages?.Select(l => l.Iso_639_1).OfType<string>()
+			.Where(code => !string.IsNullOrWhiteSpace(code) && !code.Equals("xx", StringComparison.OrdinalIgnoreCase))
+			.ToList() ?? [];
 	}
 
 	/// <summary>
@@ -191,7 +197,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		try
 		{
 			var tmdbMovieDetails = await _tmdbClient.GetMovieAsync(movie.TmdbId.Value);
-			var spokenLanguages = tmdbMovieDetails?.SpokenLanguages?.Select(l => l.Iso_639_1).OfType<string>().ToList() ?? [];
+			var spokenLanguages = tmdbMovieDetails is null ? [] : GetSpokenLanguages(tmdbMovieDetails);
 			return spokenLanguages.Count > 0
 				&& spokenLanguages.Append(tmdbMovieDetails!.OriginalLanguage ?? string.Empty)
 					.All(code => ShowTimeHelper.GetLanguageFromCode(code) != language);

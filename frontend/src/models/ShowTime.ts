@@ -47,8 +47,7 @@ export default class ShowTime extends Entity<CinemaDb> {
   dubType!: ShowTimeDubType;
   /** The movie is shown in its original version, this includes German movies in German */
   isOriginal!: boolean;
-  /** Missing if the browser still uses older data */
-  infos?: ShowTimeInfo[];
+  infos!: ShowTimeInfo[];
   /** The ID in calendar files, the same as in the ones of the backend */
   calendarId!: string;
 }
