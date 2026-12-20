@@ -1,7 +1,6 @@
 ﻿using backend.Helpers;
 using backend.Models;
 using backend.Services;
-using HtmlAgilityPack;
 using Microsoft.Extensions.Logging;
 using Schema.NET;
 

@@ -49,6 +49,6 @@ export default class ShowTime extends Entity<CinemaDb> {
   isOriginal!: boolean;
   /** Missing if the browser still uses older data */
   infos?: ShowTimeInfo[];
-  /** The ID in calendar files, the same as in the ones of the backend. Missing if the browser still uses older data */
-  calendarId?: string;
+  /** The ID in calendar files, the same as in the ones of the backend */
+  calendarId!: string;
 }

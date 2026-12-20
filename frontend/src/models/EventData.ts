@@ -28,5 +28,5 @@ export class EventData {
   iconClass: string;
   url: URL;
   infos: ShowTimeInfo[];
-  calendarId?: string;
+  calendarId: string;
 }
