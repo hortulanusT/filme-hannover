@@ -114,8 +114,8 @@ public class ApolloScraper : IScraper
             var showDateTime = GetShowDateTime(date, movieNode);
             if (showDateTime == null) continue;
 
-            var specialEventTitle = GetSpecialEventTitle(movieNode);
-            await ProcessShowTimeAsync(movie, specialEventTitle, showDateTime.Value, type, language, movieUrl);
+            var infos = ShowTimeInfoHelper.GetInfos(GetSpecialEventTitle(movieNode), GetNote(movieNode), title);
+            await ProcessShowTimeAsync(movie, infos, showDateTime.Value, type, language, movieUrl);
         }
     }
 
@@ -164,7 +164,7 @@ public class ApolloScraper : IScraper
         return date;
     }
 
-    private async Task ProcessShowTimeAsync(Movie movie, string? specialEventTitle, DateTime dateTime, ShowTimeDubType type, ShowTimeLanguage language, Uri performanceUri)
+    private async Task ProcessShowTimeAsync(Movie movie, List<ShowTimeInfo> infos, DateTime dateTime, ShowTimeDubType type, ShowTimeLanguage language, Uri performanceUri)
     {
         // Replace the subdomain to get the mobile version of the page, because the desktop -> mobile version redirect is broken on Apollos website
         performanceUri = ReplaceSubdomain(performanceUri);
@@ -177,7 +177,7 @@ public class ApolloScraper : IScraper
             Language = language,
             Url = performanceUri,
             Cinema = _cinema,
-            SpecialEvent = specialEventTitle,
+            Infos = infos,
         };
 
         await _showTimeService.CreateAsync(showTime);

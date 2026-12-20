@@ -9,6 +9,15 @@
   padding-bottom: 0.2em;
 }
 
+.text {
+  flex: 1 1 auto;
+}
+
+.movie {
+  display: flex;
+  gap: 0.333em;
+}
+
 .link {
   text-decoration: none;
   color: inherit;
@@ -30,12 +39,18 @@
 }
 
 .time:empty,
+.labels:empty,
 .suffix:empty {
   display: none;
 }
 
 .suffix {
   white-space: nowrap;
+}
+
+.labels {
+  font-size: 0.8em;
+  color: var(--light-text);
 }
 
 .icon {

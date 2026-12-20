@@ -60,12 +60,12 @@ public class CinemotionScraper : IScraper
 			var performances = data.ApiData.PerformanceList.Items.Where(p => cinemotionMovie.Performances.Contains(p.Key));
 			foreach (var performance in performances)
 			{
-				await ProcessShowTimeAsync(movie, performance.Value);
+				await ProcessShowTimeAsync(movie, performance.Value, cinemotionMovie.Title);
 			}
 		}
 	}
 
-	private async Task ProcessShowTimeAsync(Movie movie, CinemotionPerformance performance)
+	private async Task ProcessShowTimeAsync(Movie movie, CinemotionPerformance performance, string title)
 	{
 		var dubType = GetShowTimeDubType(performance);
 		var language = dubType != ShowTimeDubType.Regular ? ShowTimeLanguage.Unknown : ShowTimeLanguage.German;
@@ -78,6 +78,7 @@ public class CinemotionScraper : IScraper
 			Language = language,
 			Url = new Uri(performance.DeepLinkUrl ?? _cinema.ShopUrl.ToString()),
 			Cinema = _cinema,
+			Infos = ShowTimeInfoHelper.GetInfos(title),
 		};
 		await _showTimeService.CreateAsync(showTime);
 	}

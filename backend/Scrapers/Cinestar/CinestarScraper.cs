@@ -20,6 +20,7 @@ internal sealed class CinestarScraper : IScraper
 	};
 
 	private const string _languagePrefix = "LANG_";
+	private const string _eventPrefix = "ZGP_";
 	private readonly Uri _apiBaseUri = new("https://www.cinestar.de/api/cinema/24/show");
 	private readonly Uri _shopUrlTemplate = new("https://webticketing3.cinestar.de/?cinemaId=38823&google_analytics=false");
 	private readonly ShowTimeService _showTimeService;
@@ -91,9 +92,19 @@ internal sealed class CinestarScraper : IScraper
 			Url = new Uri(showTimeUrl),
 			Cinema = _cinema,
 			Movie = movie,
+			Infos = ShowTimeInfoHelper.GetInfos([title, .. GetEventNames(cinestarShowtime.Attributes)]),
 		};
 
 		await _showTimeService.CreateAsync(showTime);
+	}
+
+	/// <summary>
+	/// Gets the names of the events, e.g. "MEIN ERSTER KINOBESUCH" from "ZGP_MEIN_ERSTER_KINOBESUCH".
+	/// </summary>
+	private static IEnumerable<string> GetEventNames(List<string> attributes)
+	{
+		return attributes.Where(e => e.StartsWith(_eventPrefix, StringComparison.OrdinalIgnoreCase))
+			.Select(e => e[_eventPrefix.Length..].Replace('_', ' '));
 	}
 
 	private static ShowTimeLanguage? GetShowTimeLanguage(List<string> attributes)

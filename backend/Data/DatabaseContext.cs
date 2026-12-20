@@ -20,6 +20,8 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options) : DbCont
         modelBuilder.Entity<Models.Movie>(m => m.HasMany(n => n.Aliases).WithOne(a => a.Movie).OnDelete(DeleteBehavior.Cascade));
         modelBuilder.Entity<Models.MovieTitleAlias>(m => m.Property(n => n.Value).UseCollation("NOCASE"));
 
+        modelBuilder.Entity<Models.ShowTime>(m => m.ComplexCollection(n => n.Infos, i => i.ToJson()));
+
         base.OnModelCreating(modelBuilder);
     }
 }

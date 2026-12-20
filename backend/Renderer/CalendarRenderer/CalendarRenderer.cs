@@ -64,7 +64,7 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 	}
 
 	/// <summary>
-	/// Returns the title with the infos, e.g. "Title (OmU, Englisch)". It's the same text as on the page.
+	/// Returns the title with the infos, e.g. "Title (OmU, Englisch, Seniorenkino)". It's the same text as in the calendar files of the frontend.
 	/// </summary>
 	private static string GetSummary(ShowTime showTime)
 	{

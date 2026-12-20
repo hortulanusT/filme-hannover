@@ -1,4 +1,5 @@
-﻿using backend.Models;
+﻿using backend.Helpers;
+using backend.Models;
 using Ical.Net.CalendarComponents;
 
 namespace backend.Scrapers;
@@ -11,7 +12,7 @@ public abstract class IcalScraper
 	/// </summary>
 	protected static Movie? GetMovieFromCalendarEvent(CalendarEvent calendarEvent)
 	{
-		var displayName = string.IsNullOrWhiteSpace(calendarEvent.Summary) ? calendarEvent.Description : calendarEvent.Summary;
+		var displayName = GetTitle(calendarEvent);
 		if (string.IsNullOrWhiteSpace(displayName))
 		{
 			return null;
@@ -38,6 +39,12 @@ public abstract class IcalScraper
 			EndTime = endTime,
 			Url = calendarEvent.Url,
 			Cinema = cinema,
+			Infos = ShowTimeInfoHelper.GetInfos(GetTitle(calendarEvent)),
 		};
+	}
+
+	private static string? GetTitle(CalendarEvent calendarEvent)
+	{
+		return string.IsNullOrWhiteSpace(calendarEvent.Summary) ? calendarEvent.Description : calendarEvent.Summary;
 	}
 }
