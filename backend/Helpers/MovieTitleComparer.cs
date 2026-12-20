@@ -48,9 +48,7 @@ public static partial class MovieTitleComparer
 	public static string Clean(string title)
 	{
 		var result = ParenthesisRegex().Replace(title, " ");
-		result = LabelPrefixRegex().Replace(result, string.Empty);
-
-		result = LabelSuffixRegex().Replace(result, string.Empty);
+		result = ShowTimeInfoHelper.RemoveLabels(result);
 		result = WhitespaceRegex().Replace(result, " ").Trim(':', '-', '–', ' ');
 		return result.Length > 0 ? result : title.Trim();
 	}
@@ -58,7 +56,7 @@ public static partial class MovieTitleComparer
 	/// <summary>
 	/// Checks if the title belongs to an event that isn't a movie, e.g. an opera broadcast or a sneak preview.
 	/// </summary>
-	public static bool IsEvent(string title) => EventRegex().IsMatch(title);
+	public static bool IsEvent(string title) => EventRegex().IsMatch(title) || ShowTimeInfoHelper.IsSneak(title);
 
 	/// <summary>
 	/// Gets the year of titles like "Emil und die Detektive (2026)".
@@ -312,16 +310,7 @@ public static partial class MovieTitleComparer
 		return withoutConjunctions.Length > 0 ? withoutConjunctions : words;
 	}
 
-	private const string _labels = @"Best of Cinema|Das Kinoerlebnis|Dinner-?kino|Senioren-?kino|Mitmach-?kino|CineSpecial|CineAnime|Kinofest|Mein erster Kinobesuch|(?:Early\s+)?Fan[\s-]Preview|(?:The\s+)?Final Cut|Director'?s Cut|Extended (?:Version|Cut|Edition)|(?:CineLady\s+|Happy Family\s+)?Preview|Vorpremiere|Wiederaufführung|Anime Nights \d{4}";
-
-	// There can be more than one label at the end
-	[GeneratedRegex(@"(?:(?:\s*[-–:|]\s*['""‘’“”„]?|\s+['""‘’“”„])(?:" + _labels + @")['""‘’“”]?\s*)+$", RegexOptions.IgnoreCase)]
-	private static partial Regex LabelSuffixRegex();
-
-	[GeneratedRegex(@"^\s*['""‘’“”„]?(?:Zum Knallerpreis|" + _labels + @")['""‘’“”]?\s*[-–:|]\s*", RegexOptions.IgnoreCase)]
-	private static partial Regex LabelPrefixRegex();
-
-	[GeneratedRegex(@"\bMet(?:ropolitan)?[\s-]Opera\b|\bMET\s+\d{4}|\baus der MET\b|\bRoyal (?:Ballet|Opera)\b|\bRBO\b|\bsneak(?:y friday|[\s-]preview)\b|^\s*sneak\s*$|\bLive to Projection\b|\bLive[\s-]Viewing\b|\bFilmquiz\b", RegexOptions.IgnoreCase)]
+	[GeneratedRegex(@"\bMet(?:ropolitan)?[\s-]Opera\b|\bMET\s+\d{4}|\baus der MET\b|\bRoyal (?:Ballet|Opera)\b|\bRBO\b|\bLive to Projection\b|\bLive[\s-]Viewing\b|\bFilmquiz\b", RegexOptions.IgnoreCase)]
 	private static partial Regex EventRegex();
 
 	[GeneratedRegex(@"\((19\d{2}|20\d{2})\)")]

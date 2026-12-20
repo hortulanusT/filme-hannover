@@ -19,6 +19,13 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		movie.DisplayName = movie.DisplayName.Trim();
 		movie.DisplayName = ReplaceLineBreakRegex().Replace(movie.DisplayName, " ");
 		movie.DisplayName = DuplicateSpaceRegex().Replace(movie.DisplayName, " ");
+		if (ShowTimeInfoHelper.IsSneak(movie.DisplayName))
+		{
+			// The movie is a surprise, so nothing is known about it. The type of the sneak preview is part of the showing.
+			movie.DisplayName = ShowTimeInfoHelper.SneakTitle;
+			movie.ReleaseDate = null;
+			movie.Runtime = null;
+		}
 		// Check if the movie is already in the database
 		var existingMovie = await FindMovieAsync(movie);
 		if (existingMovie is not null)
@@ -122,6 +129,11 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 				movie.ReleaseDate = tmdbMovieDetails.ReleaseDate;
 				movie.Runtime = DetermineMovieLength(movie, tmdbMovieDetails.Runtime);
 				movie.TrailerUrl = SelectTrailer(tmdbMovieDetails);
+			}
+			else if (ShowTimeInfoHelper.GetInfos(movie.DisplayName).Count > 0)
+			{
+				// The labels are part of the showing
+				movie.DisplayName = ShowTimeInfoHelper.RemoveLabels(movie.DisplayName);
 			}
 		}
 		catch (Exception ex)

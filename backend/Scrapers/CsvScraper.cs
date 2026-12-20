@@ -98,6 +98,7 @@ public abstract class CsvScraper(
 				Cinema = Cinema,
 				DubType = dubType,
 				Language = language,
+				Infos = ShowTimeInfoHelper.GetInfos(record.Title),
 			};
 
 			await showTimeService.CreateAsync(showTime);

@@ -76,12 +76,12 @@ public class CinemaxxScraper : IScraper
 				{
 					continue;
 				}
-				await ProcessShowTimeAsync(session, movie);
+				await ProcessShowTimeAsync(session, movie, film.filmTitle);
 			}
 		}
 	}
 
-	private async Task ProcessShowTimeAsync(Session session, Movie movie)
+	private async Task ProcessShowTimeAsync(Session session, Movie movie, string title)
 	{
 		var (type, language) = GetVersion(session.attributes);
 		var performanceUri = new Uri(_cinema.Url, session.bookingUrl);
@@ -95,6 +95,7 @@ public class CinemaxxScraper : IScraper
 			Language = language,
 			Url = performanceUri,
 			Movie = movie,
+			Infos = ShowTimeInfoHelper.GetInfos([title, .. session.attributes.Select(a => a.value)]),
 		};
 		await _showTimeService.CreateAsync(showTime);
 	}

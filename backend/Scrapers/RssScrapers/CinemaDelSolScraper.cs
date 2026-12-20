@@ -81,6 +81,7 @@ public partial class CinemaDelSolScraper(ILogger<CinemaDelSolScraper> logger, Mo
 				StartTime = date,
 				DubType = dubType,
 				Language = language,
+				Infos = ShowTimeInfoHelper.GetInfos(title),
 				Url = item.Url,
 			};
 			await ShowTimeService.CreateAsync(showTime);

@@ -92,11 +92,11 @@ public partial class KoKiHannoverDeScraper(ILogger logger, MovieService movieSer
 			var originalTitle = GetText(detailElement?.SelectSingleNode(_originalTitleSelector));
 			var (dubType, language) = ShowTimeHelper.GetVersion(details);
 			var movie = await ProcessMovie(movieTitle, originalTitle, details);
-			await ProcessShowTime(eventJson, movie, readMoreHref, dubType, language);
+			await ProcessShowTime(eventJson, movie, movieTitle, readMoreHref, dubType, language);
 		}
 	}
 
-	private async Task ProcessShowTime(EventDetailJson eventDetailJson, Movie movie, string? href = null, ShowTimeDubType dubType = ShowTimeDubType.Regular, ShowTimeLanguage language = ShowTimeLanguage.German)
+	private async Task ProcessShowTime(EventDetailJson eventDetailJson, Movie movie, string title, string? href = null, ShowTimeDubType dubType = ShowTimeDubType.Regular, ShowTimeLanguage language = ShowTimeLanguage.German)
 	{
 		var showTimeUrl = cinema.Url;
 		if (href is not null)
@@ -112,6 +112,7 @@ public partial class KoKiHannoverDeScraper(ILogger logger, MovieService movieSer
 			Language = language,
 			Url = showTimeUrl,
 			Cinema = cinema,
+			Infos = ShowTimeInfoHelper.GetInfos(title),
 		};
 		await showTimeService.CreateAsync(showTime);
 	}

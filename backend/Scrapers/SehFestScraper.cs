@@ -69,6 +69,7 @@ public class SehFestScraper(ILogger<SehFestScraper> logger, MovieService movieSe
 				Url = url,
 				Language = ShowTimeLanguage.German,
 				DubType = ShowTimeDubType.Regular,
+				Infos = ShowTimeInfoHelper.GetInfos(title),
 			};
 
 			await ShowTimeService.CreateAsync(showTime);

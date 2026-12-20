@@ -98,6 +98,7 @@ internal abstract class SchemaOrgScraper(ILogger logger, Cinema cinema, CinemaSe
 			Movie = movie,
 			DubType = ShowTimeDubType.Regular,
 			Language = ShowTimeLanguage.German,
+			Infos = ShowTimeInfoHelper.GetInfos(displayName),
 			Url = musicEvent.Offers.Value1.FirstOrDefault()?.Url.FirstOrDefault() ?? Cinema.Url,
 		};
 		await ShowTimeService.CreateAsync(showTime);

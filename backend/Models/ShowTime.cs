@@ -22,7 +22,11 @@ public class ShowTime
     public ShowTimeDubType DubType { get; set; } = ShowTimeDubType.Regular;
     public ShowTimeLanguage Language { get; set; } = ShowTimeLanguage.German;
     public Uri? Url { get; set; }
-    public string? SpecialEvent { get; set; }
+
+    /// <summary>
+    /// The kind of a special screening, e.g. "Preview". It's empty for regular showings. The version isn't part of it.
+    /// </summary>
+    public List<ShowTimeInfo> Infos { get; set; } = [];
 
     /// <summary>
     /// Returns the day the showing is listed under, e.g. Friday for a showing on Saturday at 00:30. The day is marked as
@@ -72,6 +76,7 @@ public class ShowTime
         {
             infos.Add(new ShowTimeInfo(ShowTimeInfoKind.Version, version));
         }
+        infos.AddRange(Infos);
         return infos;
     }
 

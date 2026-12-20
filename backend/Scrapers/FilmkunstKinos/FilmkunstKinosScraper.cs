@@ -39,7 +39,7 @@ public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaSer
 				continue;
 			}
 
-			var (movie, type, language) = await ProcessMovieAsync(movieNode);
+			var (movie, type, language, title) = await ProcessMovieAsync(movieNode);
 
 			var filmTagNodes = movieNode.SelectNodes(_filmTagSelector);
 			if (filmTagNodes is null)
@@ -54,12 +54,12 @@ public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaSer
 					continue;
 				}
 
-				await ProcessShowTimesAsync(filmTagNode, movie, type, language);
+				await ProcessShowTimesAsync(filmTagNode, movie, type, language, title);
 			}
 		}
 	}
 
-	private async Task<(Movie, ShowTimeDubType, ShowTimeLanguage)> ProcessMovieAsync(HtmlNode movieNode)
+	private async Task<(Movie, ShowTimeDubType, ShowTimeLanguage, string Title)> ProcessMovieAsync(HtmlNode movieNode)
 	{
 		var title = movieNode.SelectSingleNode(_titleSelector)?.InnerText;
 		var description = movieNode.SelectSingleNode(".//tbody/tr[1]/td[2]")?.InnerText ?? "";
@@ -85,10 +85,10 @@ public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaSer
 		movie = await movieService.CreateAsync(movie);
 		await cinemaService.AddMovieToCinemaAsync(movie, _cinema);
 
-		return (movie, type, language);
+		return (movie, type, language, title);
 	}
 
-	private async Task ProcessShowTimesAsync(HtmlNode filmTagNode, Movie movie, ShowTimeDubType type, ShowTimeLanguage language)
+	private async Task ProcessShowTimesAsync(HtmlNode filmTagNode, Movie movie, ShowTimeDubType type, ShowTimeLanguage language, string title)
 	{
 		var dateString = filmTagNode.SelectSingleNode(_dateSelector)?.InnerText;
 		if (string.IsNullOrWhiteSpace(dateString))
@@ -126,6 +126,7 @@ public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaSer
 				DubType = type,
 				Language = language,
 				Url = performanceUri,
+				Infos = ShowTimeInfoHelper.GetInfos(title),
 			};
 			await showTimeService.CreateAsync(showTime);
 		}

@@ -30,6 +30,7 @@ public partial class AstorScraper : IScraper
 	private readonly ShowTimeService _showTimeService;
 	private readonly MovieService _movieService;
 	private readonly Dictionary<string, ShowTimeDubType> _dubTypeMap = [];
+	private readonly Dictionary<string, string> _eventNames = [];
 
 	public AstorScraper(ILogger<AstorScraper> logger, MovieService movieService, ShowTimeService showTimeService, CinemaService cinemaService)
 	{
@@ -45,6 +46,7 @@ public partial class AstorScraper : IScraper
 		var data = await GetData();
 
 		BuildDubMap(data);
+		BuildEventNames(data);
 
 		var astorMovies = GetMovieList(data);
 
@@ -62,7 +64,7 @@ public partial class AstorScraper : IScraper
 					continue;
 				}
 
-				await ProcessShowTimeAsync(movie, performance);
+				await ProcessShowTimeAsync(movie, performance, astorMovie.name);
 			}
 		}
 	}
@@ -93,6 +95,15 @@ public partial class AstorScraper : IScraper
 		}
 	}
 
+	private void BuildEventNames(AstorData data)
+	{
+		var filterItems = data.movieFilterGroups.FirstOrDefault(e => e.label.Equals("filterEventGroup", StringComparison.OrdinalIgnoreCase))?.items;
+		foreach (var filterItem in filterItems ?? [])
+		{
+			_eventNames[filterItem.value] = filterItem.label;
+		}
+	}
+
 	private async Task<Movie> ProcessMovieAsync(AstorMovie astorMovie)
 	{
 		var movie = new Movie()
@@ -108,7 +119,7 @@ public partial class AstorScraper : IScraper
 		return movie;
 	}
 
-	private async Task ProcessShowTimeAsync(Movie movie, Performance performance)
+	private async Task ProcessShowTimeAsync(Movie movie, Performance performance, string title)
 	{
 		var (type, language) = ShowTimeHelper.NormalizeVersion(GetShowTimeDubType(performance), GetShowTimeLanguage(performance.language));
 
@@ -123,6 +134,7 @@ public partial class AstorScraper : IScraper
 			Url = performanceUrl,
 			Cinema = _cinema,
 			Movie = movie,
+			Infos = ShowTimeInfoHelper.GetInfos([title, performance.title, .. performance.filterIds.Select(f => _eventNames.GetValueOrDefault(f))]),
 		};
 
 		await _showTimeService.CreateAsync(showTime);

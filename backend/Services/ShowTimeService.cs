@@ -26,11 +26,13 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 		await SeparateOriginalAndDubbedVersionAsync(showTime);
 
 		// Check if the showtime is already in the database. Ids, Cinema and Time are not enough to uniquely identify a showtime.
-		var existingShowTime = await Context.ShowTime.FirstOrDefaultAsync(s => s.StartTime == showTime.StartTime
+		var similarShowTimes = await Context.ShowTime.Where(s => s.StartTime == showTime.StartTime
 																  && s.Movie == showTime.Movie
 																  && s.Cinema == showTime.Cinema
 																  && s.DubType == showTime.DubType
-																  && s.Language == showTime.Language);
+																  && s.Language == showTime.Language).ToListAsync();
+		// All sneak previews are the same movie, so there can be several of them at the same time.
+		var existingShowTime = similarShowTimes.Find(s => GetSneakType(s) == GetSneakType(showTime));
 
 		if (existingShowTime is null)
 		{
@@ -45,6 +47,8 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 
 		return showTime;
 	}
+
+	private static string? GetSneakType(ShowTime showTime) => showTime.Infos.Find(i => i.Kind is ShowTimeInfoKind.Sneak)?.Text;
 
 	/// <summary>
 	/// Some cinemas use placeholders like 20 minutes or the wrong day, if the showing ends after midnight. The day can be
