@@ -143,15 +143,17 @@ export default class FilterService {
   ): void {
     if (showTimeDubTypes.length === 0) {
       this.selectedShowTimeDubTypes = allShowTimeDubTypes;
+    } else {
+      this.selectedShowTimeDubTypes = showTimeDubTypes;
     }
-    this.selectedShowTimeDubTypes = showTimeDubTypes;
   }
 
   private setSelectedMovieRatings(ratings: MovieRating[]): void {
     if (ratings.length === 0) {
       this.selectedRatings = allMovieRatings;
+    } else {
+      this.selectedRatings = ratings;
     }
-    this.selectedRatings = ratings;
   }
 
   public async getNextPage(): Promise<void> {

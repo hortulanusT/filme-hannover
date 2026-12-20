@@ -107,7 +107,8 @@ export default class FilterBarElement extends HTMLElement {
       .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
       .join(', ');
     movieRatingStringList =
-      this.selectedRatings.length === allMovieRatings.length
+      this.selectedRatings.length === 0 ||
+        this.selectedRatings.length === allMovieRatings.length
         ? 'alle Altersfreigaben'
         : movieRatingStringList;
 
