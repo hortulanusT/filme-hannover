@@ -25,6 +25,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			movie.DisplayName = ShowTimeInfoHelper.SneakTitle;
 			movie.ReleaseDate = null;
 			movie.Runtime = null;
+			movie.Rating = MovieRating.Unknown;
 		}
 		// Check if the movie is already in the database
 		var existingMovie = await FindMovieAsync(movie);
