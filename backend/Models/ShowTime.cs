@@ -39,6 +39,15 @@ public class ShowTime
     }
 
     /// <summary>
+    /// Returns the type the showing is listed under in the filter. The original version of a German movie can be watched
+    /// like any other regular showing.
+    /// </summary>
+    public ShowTimeDubType GetFilterDubType()
+    {
+        return (DubType, Language) is (ShowTimeDubType.OriginalVersion, ShowTimeLanguage.German) ? ShowTimeDubType.Regular : DubType;
+    }
+
+    /// <summary>
     /// Returns everything that is special about the showing, as shown to the user. A regular showing has no infos.
     /// </summary>
     public List<ShowTimeInfo> GetInfos()
