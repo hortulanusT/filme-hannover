@@ -1,16 +1,18 @@
 ﻿using backend.Helpers;
 using backend.Models;
 using backend.Services;
+using Microsoft.Extensions.Logging;
 
 namespace backend.Scrapers;
 
 internal sealed class HoelderlinEinsScraper : IcalScraper, IScraper
 {
-	public HoelderlinEinsScraper(MovieService movieService, ShowTimeService showTimeService, CinemaService cinemaService)
+	public HoelderlinEinsScraper(ILogger<HoelderlinEinsScraper> logger, MovieService movieService, ShowTimeService showTimeService, CinemaService cinemaService)
 	{
 		_cinemaService = cinemaService;
 		_showTimeService = showTimeService;
 		_movieService = movieService;
+		_logger = logger;
 		_cinema = cinemaService.Create(_cinema);
 	}
 
@@ -35,6 +37,7 @@ internal sealed class HoelderlinEinsScraper : IcalScraper, IScraper
 	private readonly CinemaService _cinemaService;
 	private readonly ShowTimeService _showTimeService;
 	private readonly MovieService _movieService;
+	private readonly ILogger<HoelderlinEinsScraper> _logger;
 
 	public async Task ScrapeAsync()
 	{
@@ -56,7 +59,7 @@ internal sealed class HoelderlinEinsScraper : IcalScraper, IScraper
 			var icalUrl = new Uri(eventUrl);
 			icalUrl = new Uri(icalUrl, "ical");
 
-			var icalDocument = await HttpHelper.GetCalendarAsync(icalUrl);
+			var icalDocument = await HttpHelper.GetCalendarAsync(icalUrl).LogErrorAsync(_logger);
 			if (icalDocument is null)
 			{
 				continue;

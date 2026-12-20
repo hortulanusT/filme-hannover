@@ -1,4 +1,7 @@
-﻿using backend.Scrapers;
+﻿using backend.Data;
+using backend.Exceptions;
+using backend.Scrapers;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Polly;
@@ -19,8 +22,7 @@ public class ScraperManager(ILogger<ScraperManager> logger, IServiceScopeFactory
 			(exception, _, __, ___) => logger.LogWarning(exception, "Retrying due to exception.")
 			);
 
-		// Execute the scrapers in order, exit with an error code if one fails.
-		// If no error code is set, the program will exit with a success code and GitHub Actions will roll out an incomplete release.
+		// Execute the scrapers in order. If one fails, the error is logged and the other cinemas are still published.
 		foreach (var scraper in scrapers)
 		{
 			if (cancellationToken.IsCancellationRequested)
@@ -28,7 +30,33 @@ public class ScraperManager(ILogger<ScraperManager> logger, IServiceScopeFactory
 				break;
 			}
 			logger.LogInformation("Executing scraper {Scraper}", scraper.GetType().Name);
-			await retryPolicy.ExecuteAsync(scraper.ScrapeAsync);
+			try
+			{
+				await retryPolicy.ExecuteAsync(scraper.ScrapeAsync);
+			}
+			catch (Exception ex)
+			{
+				logger.LogError(ex, "{Scraper} failed, the showings of this cinema are missing or incomplete.", scraper.GetType().Name);
+			}
+		}
+
+		await CheckShowTimesAsync(scope.ServiceProvider.GetRequiredService<DatabaseContext>(), cancellationToken);
+	}
+
+	/// <summary>
+	/// Logs all cinemas without showings, because a scraper doesn't necessarily fail if a website has changed.
+	/// If there are no showings at all, the program exits with an error code, so that GitHub Actions keeps the old release.
+	/// </summary>
+	private async Task CheckShowTimesAsync(DatabaseContext context, CancellationToken cancellationToken)
+	{
+		if (!await context.ShowTime.AnyAsync(cancellationToken))
+		{
+			throw new ScrapingException("There are no showings of any cinema.");
+		}
+
+		foreach (var cinema in await context.Cinema.Where(c => c.ShowTimes.Count == 0).ToListAsync(cancellationToken))
+		{
+			logger.LogWarning("There are no showings of {Cinema}. It's either closed or its website has changed.", cinema);
 		}
 	}
 

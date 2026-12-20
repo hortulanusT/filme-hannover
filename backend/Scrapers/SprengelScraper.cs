@@ -3,6 +3,7 @@ using backend.Models;
 using backend.Services;
 using HtmlAgilityPack;
 using Ical.Net.CalendarComponents;
+using Microsoft.Extensions.Logging;
 using System.Text;
 
 namespace backend.Scrapers;
@@ -24,17 +25,19 @@ public class SprengelScraper : IcalScraper, IScraper
 	private readonly CinemaService _cinemaService;
 	private readonly ShowTimeService _showTimeService;
 	private readonly MovieService _movieService;
+	private readonly ILogger<SprengelScraper> _logger;
 	private const string _eventSelector = "//div[@class='veranstaltung']";
 	private const string _icalLinkSelector = ".//a[contains(@href, 'merke')]";
 	private const string _movieDetailsSelector = ".//dt/text()[contains(., 'Min.')]";
 	private const string _postData = "t%5Badvice%5D=daterange&t%5Brange%5D=currentmonth";
 
-	public SprengelScraper(MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService)
+	public SprengelScraper(ILogger<SprengelScraper> logger, MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService)
 	{
 		_cinemaService = cinemaService;
 		_cinema = _cinemaService.Create(_cinema);
 		_showTimeService = showTimeService;
 		_movieService = movieService;
+		_logger = logger;
 	}
 
 	public async Task ScrapeAsync()
@@ -42,7 +45,7 @@ public class SprengelScraper : IcalScraper, IScraper
 		var events = await GetEventsAsync();
 		foreach (var (icalUri, details) in events)
 		{
-			var calendar = await HttpHelper.GetCalendarAsync(icalUri);
+			var calendar = await HttpHelper.GetCalendarAsync(icalUri).LogErrorAsync(_logger);
 			if (calendar is null) continue;
 
 			foreach (var calendarEvent in calendar.Events)
