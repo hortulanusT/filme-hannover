@@ -1,5 +1,4 @@
-import { ShowTimeDubType } from "./ShowTimeDubType";
-import { ShowTimeLanguage } from "./ShowTimeLanguage";
+import { ShowTimeInfo } from "./ShowTimeInfo";
 import ShowTime from "./ShowTime";
 import Movie from "./Movie";
 import Cinema from "./Cinema";
@@ -15,9 +14,7 @@ export class EventData {
     this.color = cinema.color;
     this.iconClass = cinema.iconClass;
     this.url = showTime.url;
-    this.language = showTime.language;
-    this.dubType = showTime.dubType;
-    this.isOriginal = showTime.isOriginal;
+    this.infos = showTime.infos ?? [];
   }
 
   startTime: Date;
@@ -29,7 +26,5 @@ export class EventData {
   color: string;
   iconClass: string;
   url: URL;
-  language: ShowTimeLanguage;
-  dubType: ShowTimeDubType;
-  isOriginal: boolean;
+  infos: ShowTimeInfo[];
 }

@@ -132,7 +132,7 @@ namespace backend.Helpers
 
 		public static string GetLanguageName(ShowTimeLanguage language)
 		{
-			return Array.Find(_languageWords, e => e.Language == language)?.Names[0] ?? "Unbekannt";
+			return Array.Find(_languageWords, e => e.Language == language)?.Names[0] ?? string.Empty;
 		}
 
 		public static string GetTypeName(ShowTimeDubType type)
