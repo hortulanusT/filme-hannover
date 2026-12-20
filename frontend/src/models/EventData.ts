@@ -17,7 +17,7 @@ export class EventData {
     this.url = showTime.url;
     this.language = showTime.language;
     this.dubType = showTime.dubType;
-    this.originalLanguage = movie.originalLanguage;
+    this.isOriginal = showTime.isOriginal;
   }
 
   startTime: Date;
@@ -31,5 +31,5 @@ export class EventData {
   url: URL;
   language: ShowTimeLanguage;
   dubType: ShowTimeDubType;
-  originalLanguage: string | null;
+  isOriginal: boolean;
 }
