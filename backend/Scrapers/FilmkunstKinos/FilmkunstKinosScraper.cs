@@ -71,7 +71,6 @@ public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaSer
 
 		// The version is either part of the title or of the description, e.g. "GB 2026, 90 Min., (engl. OmU)"
 		var (type, language) = ShowTimeHelper.GetVersion(title, description);
-		title = ShowTimeHelper.RemoveVersion(title);
 		var runtime = MovieHelper.GetRuntime(description);
 		var rating = MovieHelper.GetRatingMatch(description);
 
