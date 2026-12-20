@@ -23,7 +23,7 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 
 		CorrectEndTime(showTime);
 		AddOriginalLanguage(showTime);
-		await RemoveWrongOriginalVersionAsync(showTime);
+		await SeparateOriginalAndDubbedVersionAsync(showTime);
 
 		// Check if the showtime is already in the database. Ids, Cinema and Time are not enough to uniquely identify a showtime.
 		var existingShowTime = await Context.ShowTime.FirstOrDefaultAsync(s => s.StartTime == showTime.StartTime
@@ -89,16 +89,22 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 	}
 
 	/// <summary>
-	/// Some cinemas list every showing in a foreign language as OV, even if the movie is dubbed, e.g. "Ice Age" in Ukrainian.
+	/// Decides if a showing without subtitles is the original version or dubbed. The cinemas don't always tell them apart,
+	/// some list every showing in a foreign language as OV and others none. Movies are usually only dubbed in German, so
+	/// other languages are the original version, unless TMDb knows better, e.g. for "Ice Age" in Ukrainian.
 	/// </summary>
-	private async Task RemoveWrongOriginalVersionAsync(ShowTime showTime)
+	private async Task SeparateOriginalAndDubbedVersionAsync(ShowTime showTime)
 	{
-		if (showTime.DubType is ShowTimeDubType.OriginalVersion
-			&& showTime.Language is not (ShowTimeLanguage.Unknown or ShowTimeLanguage.Other)
-			&& await movieService.IsDubbedAsync(showTime.Movie, showTime.Language))
+		if (showTime.DubType is not (ShowTimeDubType.Regular or ShowTimeDubType.OriginalVersion)
+			|| showTime.Language is ShowTimeLanguage.Unknown
+			|| showTime is { DubType: ShowTimeDubType.Regular, Language: ShowTimeLanguage.German })
 		{
-			showTime.DubType = ShowTimeDubType.Regular;
+			return;
 		}
+
+		var isDubbed = showTime.Language is not ShowTimeLanguage.Other
+			&& await movieService.IsDubbedAsync(showTime.Movie, showTime.Language);
+		showTime.DubType = isDubbed ? ShowTimeDubType.Regular : ShowTimeDubType.OriginalVersion;
 	}
 
 	public async Task<ShowTime?> FindSimilarShowTime(Cinema cinema, DateTime startTime, string movieTitle, TimeSpan tolerance)

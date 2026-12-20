@@ -202,23 +202,17 @@ namespace backend.Helpers
 		}
 
 		/// <summary>
-		/// Makes sure that the version and language of a showtime are consistent. An original version in German is kept as it
-		/// is, to be able to tell German movies from dubbed ones. The frontend lists them with the regular showings.
+		/// Adds the language if there is none. The ShowTimeService checks if the showing is dubbed, once the movie is known.
+		/// An original version in German is kept as it is, to be able to tell German movies from dubbed ones. The frontend
+		/// lists them with the regular showings.
 		/// </summary>
 		/// <param name="dubType">The detected type.</param>
 		/// <param name="language">The detected language, null if there is none.</param>
 		public static (ShowTimeDubType DubType, ShowTimeLanguage Language) NormalizeVersion(ShowTimeDubType dubType, ShowTimeLanguage? language)
 		{
-			return (dubType, language) switch
-			{
-				// Without any further information a showing is in German
-				(ShowTimeDubType.Regular, null) => (ShowTimeDubType.Regular, ShowTimeLanguage.German),
-				// Movies are usually only dubbed in German, so everything else should be the original version.
-				// The ShowTimeService checks this again, once the movie is known.
-				(ShowTimeDubType.Regular, not ShowTimeLanguage.German and not ShowTimeLanguage.Unknown) => (ShowTimeDubType.OriginalVersion, language.Value),
-				// It's an original version, but we don't know the language. It's most likely not German.
-				_ => (dubType, language ?? ShowTimeLanguage.Unknown),
-			};
+			// Without any further information a showing is in German. The language of an original version is most likely not German.
+			var defaultLanguage = dubType is ShowTimeDubType.Regular ? ShowTimeLanguage.German : ShowTimeLanguage.Unknown;
+			return (dubType, language ?? defaultLanguage);
 		}
 
 		/// <summary>
