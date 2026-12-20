@@ -67,17 +67,22 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 
 	private async Task<IEnumerable<int>> SearchAsync(string searchTerm, MovieIdentity movie)
 	{
-		List<SearchMovie> results = [.. (await _client.SearchMovieAsync(searchTerm, language: _searchLanguage))?.Results ?? []];
+		var results = await SearchAsync(searchTerm, movie, null);
 		if (movie.Year.HasValue)
 		{
-			// Short titles have too many hits, so the right one might be missing without the year.
-			results.AddRange((await _client.SearchMovieAsync(searchTerm, language: _searchLanguage, primaryReleaseYear: movie.Year.Value))?.Results ?? []);
+			// Short titles have too many hits, so the right one might be missing without the year. This isn't limited to the
+			// primary release, as some cinemas use the year of a festival or of the release in another country.
+			results = results.Concat(await SearchAsync(searchTerm, movie, movie.Year));
 		}
+		return results.Distinct();
+	}
 
+	private async Task<IEnumerable<int>> SearchAsync(string searchTerm, MovieIdentity movie, int? year)
+	{
+		var results = (await _client.SearchMovieAsync(searchTerm, language: _searchLanguage, year: year ?? 0))?.Results ?? [];
 		return results
 			.Where((result, index) => index < _checkedSearchResults || HasFittingTitle(movie, result))
-			.Select(result => result.Id)
-			.Distinct();
+			.Select(result => result.Id);
 	}
 
 	private static bool HasFittingTitle(MovieIdentity movie, SearchMovie result)
