@@ -98,7 +98,7 @@ public class CinemaxxScraper : IScraper
 			Language = language,
 			Url = performanceUri,
 			Movie = movie,
-			Infos = ShowTimeInfoHelper.GetInfos([title, .. session.attributes.Select(a => a.value)]),
+			Infos = ShowTimeInfoHelper.GetInfos([title], session.attributes.Select(a => a.value)),
 		};
 		await _showTimeService.CreateAsync(showTime);
 	}

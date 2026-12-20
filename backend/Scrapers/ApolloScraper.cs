@@ -114,7 +114,7 @@ public class ApolloScraper : IScraper
             var showDateTime = GetShowDateTime(date, movieNode);
             if (showDateTime == null) continue;
 
-            var infos = ShowTimeInfoHelper.GetInfos(GetSpecialEventTitle(movieNode), GetNote(movieNode), title);
+            var infos = ShowTimeInfoHelper.GetInfos([title], [GetSpecialEventTitle(movieNode), GetNote(movieNode)]);
             await ProcessShowTimeAsync(movie, infos, showDateTime.Value, type, language, movieUrl);
         }
     }
