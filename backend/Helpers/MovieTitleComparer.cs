@@ -153,8 +153,8 @@ public static partial class MovieTitleComparer
 			return TitleMatch.Typo;
 		}
 
-		// "Bluey The Movie" and "The Bluey Movie"
-		if (firstWords.Length >= _minimumDistinctiveWords && firstWords.Order().SequenceEqual(secondWords.Order()))
+		// "Bluey The Movie" and "The Bluey Movie" or "Die Klaus und Erika Mann-Story" and "The Erika and Klaus Mann Story"
+		if (HasSameWords(firstWords, secondWords) || HasSameWords(RemoveArticles(firstWords), RemoveArticles(secondWords)))
 		{
 			return TitleMatch.Near;
 		}
@@ -222,6 +222,14 @@ public static partial class MovieTitleComparer
 	}
 
 	/// <summary>
+	/// Checks if a long title only has another word order.
+	/// </summary>
+	private static bool HasSameWords(string[] first, string[] second)
+	{
+		return first.Length >= _minimumDistinctiveWords && first.Order().SequenceEqual(second.Order());
+	}
+
+	/// <summary>
 	/// Allows a single wrong letter in one long word. Additional words or different numbers are never a typo.
 	/// </summary>
 	private static bool IsSameWithTypos(string[] first, string[] second)
@@ -258,6 +266,8 @@ public static partial class MovieTitleComparer
 	{
 		return words.Length > 1 && _articles.Contains(words[0]) ? words[1..] : words;
 	}
+
+	private static string[] RemoveArticles(string[] words) => [.. words.Where(w => !_articles.Contains(w))];
 
 	private static string RemoveMovieSuffix(string title) => MovieSuffixRegex().Replace(title, string.Empty);
 
