@@ -128,7 +128,7 @@ public partial class AstorScraper : IScraper
 		{
 			DisplayName = title,
 			Runtime = GetRuntime(astorMovie.minutes),
-			Rating = MovieHelper.GetRatingMatch(astorMovie.rating),
+			Rating = MovieHelper.GetRatingFromAge(astorMovie.rating),
 		};
 
 		movie.SetReleaseDateFromYear(releaseYear);
