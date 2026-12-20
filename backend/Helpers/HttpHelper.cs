@@ -57,16 +57,12 @@ public static class HttpHelper
 	{
 		var content = new FormUrlEncodedContent(formValues);
 		string? html = await LoadHttpContentAsync(uri, content);
-		var doc = new HtmlDocument();
-		doc.LoadHtml(html ?? "");
-		return doc;
+		return HtmlHelper.Load(html);
 	}
 	public static async Task<HtmlDocument> GetHtmlDocumentAsync(Uri uri, StringContent? content = null)
 	{
 		string? html = await GetHttpContentAsync(uri, content);
-		var doc = new HtmlDocument();
-		doc.LoadHtml(html ?? "");
-		return doc;
+		return HtmlHelper.Load(html);
 	}
 
 	public static async Task<string?> GetHttpContentAsync(Uri uri, StringContent? content = null)

@@ -82,7 +82,7 @@ internal abstract class SchemaOrgScraper(ILogger logger, Cinema cinema, CinemaSe
 	{
 		var startTime = musicEvent.StartDate.Value2.FirstOrDefault();
 		var endTime = musicEvent.EndDate.Value2.FirstOrDefault();
-		var displayName = HtmlEntity.DeEntitize(musicEvent.Name.FirstOrDefault());
+		var displayName = HtmlHelper.Decode(musicEvent.Name.FirstOrDefault());
 		if (string.IsNullOrWhiteSpace(displayName) || !startTime.HasValue)
 		{
 			return;
