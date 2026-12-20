@@ -22,7 +22,10 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 
 	private const string _eventPageTitleSelector = "//h1";
 
-	private const string _eventPageDetailSelector = "//div[contains(@class, 'event-detail__content')]//p[contains(., 'Min.') or contains(., 'Minuten') or contains(., 'FSK') or contains(., 'OmU') or contains(., 'OmeU') or contains(., 'OmenglU') or contains(., 'OV') or contains(., 'Untertitel')]";
+	// Short films that are shown before the movie have their own details in front of the ones of the movie.
+	private const string _eventPageDetailSelector = "//div[contains(@class, 'event-detail__content')]//p[not(starts-with(normalize-space(.), 'Vorfilm'))][contains(., 'Min.') or contains(., 'Minuten') or contains(., 'FSK') or contains(., 'OmU') or contains(., 'OmeU') or contains(., 'OmenglU') or contains(., 'OV') or contains(., 'Untertitel')]";
+
+	private const string _originalTitleSelector = "./em";
 
 	private readonly Uri _baseUrl = new("https://www.hannover.de/");
 	private readonly string _dataUrlString = "https://www.hannover.de/Kommunales-Kino/api/v1/view/{0}/0/100/line?identifiers=event";
@@ -79,9 +82,11 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 				continue;
 			}
 
-			var details = GetDetailString(eventPage);
+			var detailElement = eventPage.DocumentNode.SelectSingleNode(_eventPageDetailSelector);
+			var details = GetText(detailElement);
+			var originalTitle = GetText(detailElement?.SelectSingleNode(_originalTitleSelector));
 			var (dubType, language) = ShowTimeHelper.GetVersion(details);
-			var movie = await ProcessMovie(movieTitle, details);
+			var movie = await ProcessMovie(movieTitle, originalTitle, details);
 			await ProcessShowTime(eventJson, movie, readMoreHref, dubType, language);
 		}
 	}
@@ -106,7 +111,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		await showTimeService.CreateAsync(showTime);
 	}
 
-	private async Task<Movie> ProcessMovie(string movieTitle, string details)
+	private async Task<Movie> ProcessMovie(string movieTitle, string originalTitle, string details)
 	{
 		var movie = new Movie()
 		{
@@ -118,6 +123,8 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 			Runtime = MovieHelper.GetRuntime(details),
 			Rating = MovieHelper.GetRatingMatch(details),
 		};
+		// It helps to find the movie on TMDb, if the German title is unknown there.
+		movie.AddAlias(originalTitle);
 		movie.SetReleaseDateFromYear(MovieHelper.GetYear(details));
 		movie = await movieService.CreateAsync(movie);
 		await cinemaService.AddMovieToCinemaAsync(movie, cinema);
@@ -170,11 +177,10 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		};
 	}
 
-	private static string GetDetailString(HtmlDocument eventPage)
+	private static string GetText(HtmlNode? node)
 	{
-		var detailString = eventPage.DocumentNode.SelectSingleNode(_eventPageDetailSelector)?.InnerText ?? string.Empty;
 		// Sanitize the string
-		return HtmlEntity.DeEntitize(detailString).ReplaceLineEndings().Replace("\t", "").Trim();
+		return HtmlEntity.DeEntitize(node?.InnerText ?? string.Empty).ReplaceLineEndings().Replace("\t", "").Trim();
 	}
 
 	[GeneratedRegex(@"\d{1,2}.\d{2}\s*Uhr:\s*(.*)")]
