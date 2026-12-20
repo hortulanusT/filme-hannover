@@ -19,7 +19,14 @@ public static partial class ShowTimeInfoHelper
 	/// <param name="Pattern">Everything the cinemas use for it.</param>
 	/// <param name="Unambiguous">True if no movie is called like it, e.g. "Seniorenkino", but not "Happy Family". Then it's
 	/// also found if it's the whole title or if there is only a space after it.</param>
-	private sealed record Label(ShowTimeInfoKind Kind, string? Text, string Pattern, bool Unambiguous = false);
+	private sealed record Label(ShowTimeInfoKind Kind, string? Text, string Pattern, bool Unambiguous = false)
+	{
+		/// <summary>Matches a name that consists of the label only.</summary>
+		public Regex NameRegex { get; } = new($"^(?:{Pattern})$", _regexOptions, _regexTimeout);
+	}
+
+	private const RegexOptions _regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+	private static readonly TimeSpan _regexTimeout = TimeSpan.FromSeconds(1);
 
 	// The more specific labels of a kind have to be first
 	private static readonly Label[] _labels =
@@ -56,8 +63,6 @@ public static partial class ShowTimeInfoHelper
 
 	private const string _quoteBefore = @"['""‘’“”„]";
 	private const string _quoteAfter = @"['""‘’“”]";
-	private const RegexOptions _regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-	private static readonly TimeSpan _regexTimeout = TimeSpan.FromSeconds(1);
 
 	private static readonly string _labelPattern = string.Join('|', _labels.Select(l => l.Pattern));
 	private static readonly string _unambiguousPattern = string.Join('|', _labels.Where(l => l.Unambiguous).Select(l => l.Pattern));
@@ -102,7 +107,7 @@ public static partial class ShowTimeInfoHelper
 			}
 		}
 
-		var labels = _labels.Where(l => l.Text is not null && names.Exists(n => IsLabel(n, l))).ToList();
+		var labels = _labels.Where(l => l.Text is not null && names.Exists(l.NameRegex.IsMatch)).ToList();
 		// "Preview" is redundant, if it's already a "CineLady Preview"
 		var preview = labels.Find(l => l.Kind is ShowTimeInfoKind.Preview);
 		return [.. labels.Where(l => l.Kind is not ShowTimeInfoKind.Preview || l == preview).Select(l => new ShowTimeInfo(l.Kind, l.Text!))];
@@ -144,8 +149,7 @@ public static partial class ShowTimeInfoHelper
 	/// </summary>
 	private static string RemoveVersionAndBrackets(string title)
 	{
-		var result = BracketRegex().Replace(ShowTimeHelper.RemoveVersion(title), " ");
-		return VersionRegex().Replace(result, " ");
+		return ShowTimeHelper.RemoveVersionMarkers(BracketRegex().Replace(ShowTimeHelper.RemoveVersion(title), " "));
 	}
 
 	private static Regex BuildPrefixRegex(string labels) => new(
@@ -158,16 +162,11 @@ public static partial class ShowTimeInfoHelper
 		$@"(?:(?:\s*[-–:|]\s*{_quoteBefore}?|\s+{_quoteBefore})(?<label>{labels}){_quoteAfter}?\s*)+$",
 		_regexOptions, _regexTimeout);
 
-	private static bool IsLabel(string name, Label label) => Regex.IsMatch(name, $"^(?:{label.Pattern})$", _regexOptions, _regexTimeout);
-
 	[GeneratedRegex(@"\bsneak(?:y friday|[\s-]preview)\b|^\s*sneak\s*$|\p{L}-sneak\s*$", RegexOptions.IgnoreCase)]
 	private static partial Regex SneakRegex();
 
 	[GeneratedRegex(@"^sneak(?:[\s-]preview)?$", RegexOptions.IgnoreCase)]
 	private static partial Regex RegularSneakRegex();
-
-	[GeneratedRegex(@"\b(?:OV|Om[ed]?U)\b", RegexOptions.IgnoreCase)]
-	private static partial Regex VersionRegex();
 
 	[GeneratedRegex(@"\(([^()]*)\)")]
 	private static partial Regex BracketRegex();

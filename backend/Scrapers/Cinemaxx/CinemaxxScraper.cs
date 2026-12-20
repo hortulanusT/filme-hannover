@@ -142,20 +142,11 @@ public class CinemaxxScraper : IScraper
 			Aliases = new HashSet<MovieTitleAlias>([new MovieTitleAlias() { Value = film.originalTitle }]),
 			Url = Uri.TryCreate(film.filmUrl, UriKind.Absolute, out var filmUri) ? filmUri : _baseUri,
 			Rating = MovieHelper.GetRatingMatch(film.certificate?.name),
-			Runtime = GetRuntime(film),
+			Runtime = film.isDurationUnknown ? null : MovieHelper.ValidateRuntime(film.runningTime),
 		};
 		movie = await _movieService.CreateAsync(movie);
 		await _cinemaService.AddMovieToCinemaAsync(movie, _cinema);
 
 		return movie;
-	}
-
-	private static TimeSpan? GetRuntime(Film film)
-	{
-		if (!film.isDurationUnknown && film.runningTime > 0)
-		{
-			return MovieHelper.ValidateRuntime(film.runningTime);
-		}
-		return null;
 	}
 }

@@ -56,17 +56,20 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 		Dictionary<int, MovieCandidate> candidates = [];
 		var searchTerms = movie.Titles.SelectMany(MovieTitleComparer.GetSearchTerms).Distinct(StringComparer.OrdinalIgnoreCase);
 
+		var isCertain = false;
 		foreach (var searchTerm in searchTerms)
 		{
 			foreach (var id in await SearchAsync(searchTerm, movie, includeAdult))
 			{
 				if (!candidates.ContainsKey(id) && await GetMovieAsync(id) is { } details)
 				{
-					candidates.Add(id, GetCandidate(details));
+					var candidate = GetCandidate(details);
+					candidates.Add(id, candidate);
+					isCertain = isCertain || MovieMatcher.IsCertain(movie, candidate.Identity);
 				}
 			}
 
-			if (candidates.Values.Any(c => MovieMatcher.IsCertain(movie, c.Identity)))
+			if (isCertain)
 			{
 				break;
 			}

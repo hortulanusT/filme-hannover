@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -41,6 +42,9 @@ public static partial class MovieTitleComparer
 	private static readonly string[] _articles = ["der", "die", "das", "ein", "eine", "the", "a", "an"];
 	private static readonly string[] _conjunctions = ["und", "and"];
 	private static readonly string[] _saints = ["St.", "Saint", "Sankt"];
+
+	// Every title is compared with many others, so its words are only determined once
+	private static readonly ConcurrentDictionary<string, string[]> _words = new();
 
 	/// <summary>
 	/// Removes everything cinemas add to a title that isn't part of it, e.g. "Seniorenkino" or "Best of Cinema".
@@ -290,7 +294,9 @@ public static partial class MovieTitleComparer
 	/// <summary>
 	/// Gets the lower case words of a title without punctuation, accents and conjunctions. "Saint" and "Sankt" become "st".
 	/// </summary>
-	private static string[] GetWords(string title)
+	private static string[] GetWords(string title) => _words.GetOrAdd(title, SplitWords);
+
+	private static string[] SplitWords(string title)
 	{
 		// These letters aren't a combination of a base letter and an accent
 		title = title.ToLowerInvariant().Replace("ß", "ss").Replace('ı', 'i').Replace('ø', 'o').Replace("æ", "ae");

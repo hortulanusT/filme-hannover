@@ -114,29 +114,23 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		try
 		{
 			// Operas, sneak previews etc. are not on TMDb, but there are movies with the same title.
-			if (movie.Aliases.Any(a => MovieTitleComparer.IsEvent(a.Value)))
+			var isEvent = movie.Aliases.Any(a => MovieTitleComparer.IsEvent(a.Value));
+			var tmdbMovieDetails = isEvent ? null : await tmdbService.FindMovieAsync(GetIdentity(movie));
+			if (tmdbMovieDetails is null)
 			{
+				// The labels are part of the showing or don't say anything. Versions like "Final Cut" are part of the name.
 				movie.DisplayName = ShowTimeInfoHelper.RemoveLabels(movie.DisplayName, keepCuts: true);
 				return movie;
 			}
 
-			var tmdbMovieDetails = await tmdbService.FindMovieAsync(GetIdentity(movie));
-			if (tmdbMovieDetails is not null)
-			{
-				movie.TmdbId = tmdbMovieDetails.Id;
-				movie.ImdbId = string.IsNullOrWhiteSpace(tmdbMovieDetails.ImdbId) ? null : tmdbMovieDetails.ImdbId;
-				movie.OriginalLanguage = GetOriginalLanguage(tmdbMovieDetails);
-				movie.DisplayName = MovieTitleHelper.DetermineMovieTitle(MovieTitleComparer.Clean(movie.DisplayName), tmdbMovieDetails, guessHarder);
-				movie.PosterUrl = _tmdbPosterBaseUrl + tmdbMovieDetails.PosterPath;
-				movie.ReleaseDate = tmdbMovieDetails.ReleaseDate;
-				movie.Runtime = DetermineMovieLength(movie, tmdbMovieDetails.Runtime);
-				movie.TrailerUrl = SelectTrailer(tmdbMovieDetails);
-			}
-			else
-			{
-				// The labels are part of the showing or don't say anything. Versions like "Final Cut" are part of the name.
-				movie.DisplayName = ShowTimeInfoHelper.RemoveLabels(movie.DisplayName, keepCuts: true);
-			}
+			movie.TmdbId = tmdbMovieDetails.Id;
+			movie.ImdbId = string.IsNullOrWhiteSpace(tmdbMovieDetails.ImdbId) ? null : tmdbMovieDetails.ImdbId;
+			movie.OriginalLanguage = GetOriginalLanguage(tmdbMovieDetails);
+			movie.DisplayName = MovieTitleHelper.DetermineMovieTitle(MovieTitleComparer.Clean(movie.DisplayName), tmdbMovieDetails, guessHarder);
+			movie.PosterUrl = _tmdbPosterBaseUrl + tmdbMovieDetails.PosterPath;
+			movie.ReleaseDate = tmdbMovieDetails.ReleaseDate;
+			movie.Runtime = DetermineMovieLength(movie, tmdbMovieDetails.Runtime);
+			movie.TrailerUrl = SelectTrailer(tmdbMovieDetails);
 		}
 		catch (Exception ex)
 		{
@@ -153,15 +147,21 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	/// <returns>The ISO 639-1 code, or null if it's unclear.</returns>
 	private static string? GetOriginalLanguage(TMDbLib.Objects.Movies.Movie tmdbMovieDetails)
 	{
-		// "xx" means no language, e.g. for silent movies
-		var spokenLanguages = tmdbMovieDetails.SpokenLanguages?.Select(l => l.Iso_639_1)
-			.Where(code => !string.IsNullOrWhiteSpace(code) && !code.Equals("xx", StringComparison.OrdinalIgnoreCase))
-			.ToList() ?? [];
+		var spokenLanguages = GetSpokenLanguages(tmdbMovieDetails);
 		if (spokenLanguages.Count == 0 || spokenLanguages.Contains(tmdbMovieDetails.OriginalLanguage, StringComparer.OrdinalIgnoreCase))
 		{
 			return tmdbMovieDetails.OriginalLanguage;
 		}
 		return spokenLanguages.Count == 1 ? spokenLanguages[0] : null;
+	}
+
+	/// <returns>The ISO 639-1 codes of the languages spoken in the movie.</returns>
+	private static List<string> GetSpokenLanguages(TMDbLib.Objects.Movies.Movie tmdbMovieDetails)
+	{
+		// "xx" means no language, e.g. for silent movies
+		return tmdbMovieDetails.SpokenLanguages?.Select(l => l.Iso_639_1).OfType<string>()
+			.Where(code => !string.IsNullOrWhiteSpace(code) && !code.Equals("xx", StringComparison.OrdinalIgnoreCase))
+			.ToList() ?? [];
 	}
 
 	/// <summary>
@@ -180,7 +180,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		try
 		{
 			var tmdbMovieDetails = await tmdbService.GetMovieAsync(movie.TmdbId.Value);
-			var spokenLanguages = tmdbMovieDetails?.SpokenLanguages?.Select(l => l.Iso_639_1).OfType<string>().ToList() ?? [];
+			var spokenLanguages = tmdbMovieDetails is null ? [] : GetSpokenLanguages(tmdbMovieDetails);
 			return spokenLanguages.Count > 0
 				&& spokenLanguages.Append(tmdbMovieDetails!.OriginalLanguage ?? string.Empty)
 					.All(code => ShowTimeHelper.GetLanguageFromCode(code) != language);
