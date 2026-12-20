@@ -104,7 +104,7 @@ public static partial class ShowTimeInfoHelper
 	/// <summary>
 	/// Checks if it's a sneak preview. The movie is a surprise, so all of them are the same one for us.
 	/// </summary>
-	public static bool IsSneak(string title) => SneakRegex().IsMatch(title);
+	public static bool IsSneak(string title) => SneakRegex().IsMatch(title) || SneakRegex().IsMatch(RemoveVersionAndBrackets(title));
 
 	/// <summary>
 	/// Gets the type of a sneak preview, e.g. "Horror Sneak Preview". It's empty for a regular one and null for other movies.
@@ -116,9 +116,17 @@ public static partial class ShowTimeInfoHelper
 			return null;
 		}
 
-		var type = VersionRegex().Replace(BracketRegex().Replace(title, " "), " ");
-		type = WhitespaceRegex().Replace(type, " ").Trim(':', '-', '–', ' ');
+		var type = WhitespaceRegex().Replace(RemoveVersionAndBrackets(title), " ").Trim(':', '-', '–', ' ');
 		return RegularSneakRegex().IsMatch(type) ? string.Empty : type;
+	}
+
+	/// <summary>
+	/// Removes the version, e.g. "Horror-Sneak – engl. OmU" or "Horror-Sneak (OV)", and all other brackets.
+	/// </summary>
+	private static string RemoveVersionAndBrackets(string title)
+	{
+		var result = BracketRegex().Replace(ShowTimeHelper.RemoveVersion(title), " ");
+		return VersionRegex().Replace(result, " ");
 	}
 
 	private static bool IsLabel(string name, Label label) => Regex.IsMatch(name, $"^(?:{label.Pattern})$", _regexOptions, _regexTimeout);
