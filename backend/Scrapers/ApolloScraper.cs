@@ -109,12 +109,13 @@ public class ApolloScraper : IScraper
             var (movieUrl, description) = await GetMovieDescriptionAsync(titleNode);
 
             var title = titleNode.InnerText;
-            var (type, language) = ShowTimeHelper.GetVersion(GetNote(movieNode), title, description);
+            var note = GetNote(movieNode);
+            var (type, language) = ShowTimeHelper.GetVersion(note, title, description);
             Movie movie = await ProcessMovieAsync(title, description);
             var showDateTime = GetShowDateTime(date, movieNode);
             if (showDateTime == null) continue;
 
-            var infos = ShowTimeInfoHelper.GetInfos([title], [GetSpecialEventTitle(movieNode), GetNote(movieNode)]);
+            var infos = ShowTimeInfoHelper.GetInfos([title], [GetSpecialEventTitle(movieNode), note]);
             await ProcessShowTimeAsync(movie, infos, showDateTime.Value, type, language, movieUrl);
         }
     }

@@ -221,6 +221,12 @@ namespace backend.Helpers
 		}
 
 		/// <summary>
+		/// Removes all version markers from a text, also in the middle of it, e.g. "Horror OmU Sneak". Unlike
+		/// <see cref="RemoveVersion"/> it doesn't remove what belongs to them, e.g. other words in the same brackets.
+		/// </summary>
+		public static string RemoveVersionMarkers(string text) => _versionRegex.Replace(text, " ");
+
+		/// <summary>
 		/// Removes version markers like "- engl. OmU" from a movie title.
 		/// </summary>
 		public static string RemoveVersion(string title)
