@@ -143,13 +143,15 @@ public static class MovieMatcher
 			return 0;
 		}
 
-		// A short film and a feature film are never the same.
-		if (runtime < Constants.MinimumFeatureRuntime != candidateRuntime < Constants.MinimumFeatureRuntime)
+		// A short film and a feature film are never the same. Close to the limit, the runtimes have to be different as well,
+		// e.g. 42 minutes in the cinema and 39 on TMDb are the same movie.
+		var difference = runtime.Value - candidateRuntime.Value;
+		if (Math.Abs(difference) > 5 && runtime < Constants.MinimumFeatureRuntime != candidateRuntime < Constants.MinimumFeatureRuntime)
 		{
 			return -60;
 		}
 
-		return (runtime.Value - candidateRuntime.Value) switch
+		return difference switch
 		{
 			>= -5 and <= 5 => 25,
 			>= -10 and <= 10 => 12,
