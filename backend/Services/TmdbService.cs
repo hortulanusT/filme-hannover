@@ -1,7 +1,10 @@
 ﻿using backend.Helpers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Polly;
+using Polly.Retry;
 using TMDbLib.Client;
+using TMDbLib.Objects.Exceptions;
 using TMDbLib.Objects.Movies;
 using TMDbLib.Objects.Search;
 
@@ -23,6 +26,21 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 
 	private readonly TMDbClient _client = new(appOptions.Value.TmdbApiKey);
 	private readonly Dictionary<int, Movie?> _movies = [];
+
+	/// <summary>
+	/// A movie needs many requests, so a single failed one would often lose the match. Skipping it instead could lead to a
+	/// wrong match, if it's the request of the right movie. Errors that won't go away, e.g. an invalid key, aren't retried.
+	/// </summary>
+	private readonly AsyncRetryPolicy _retryPolicy = Policy
+		.Handle<TMDbServerException>()
+		.Or<TMDbServiceUnavailableException>()
+		.Or<RequestLimitExceededException>()
+		.Or<HttpRequestException>()
+		.Or<TaskCanceledException>()
+		.WaitAndRetryAsync(
+			2,
+			retryAttempt => TimeSpan.FromSeconds(retryAttempt),
+			(exception, _) => logger.LogWarning(exception, "Retrying a request to TMDb."));
 
 	/// <summary>
 	/// Searches for a movie with different variants of its titles. Returns null if there is no or no clear match.
@@ -63,9 +81,9 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 	{
 		if (!_movies.TryGetValue(id, out var movie))
 		{
-			movie = await _client.GetMovieAsync(id,
+			movie = await _retryPolicy.ExecuteAsync(() => _client.GetMovieAsync(id,
 												language: _searchLanguage,
-												extraMethods: MovieMethods.Videos | MovieMethods.AlternativeTitles | MovieMethods.Translations);
+												extraMethods: MovieMethods.Videos | MovieMethods.AlternativeTitles | MovieMethods.Translations));
 			_movies.Add(id, movie);
 		}
 		return movie;
@@ -85,7 +103,7 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 
 	private async Task<IEnumerable<int>> SearchAsync(string searchTerm, MovieIdentity movie, bool includeAdult, int? year)
 	{
-		var results = (await _client.SearchMovieAsync(searchTerm, language: _searchLanguage, includeAdult: includeAdult, year: year ?? 0))?.Results ?? [];
+		var results = (await _retryPolicy.ExecuteAsync(() => _client.SearchMovieAsync(searchTerm, language: _searchLanguage, includeAdult: includeAdult, year: year ?? 0)))?.Results ?? [];
 		return results
 			.Where((result, index) => index < _checkedSearchResults || HasFittingTitle(movie, result))
 			.Select(result => result.Id);
