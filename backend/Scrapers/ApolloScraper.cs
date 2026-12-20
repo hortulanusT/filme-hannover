@@ -108,8 +108,8 @@ public class ApolloScraper : IScraper
             if (titleNode is null) continue;
             var (movieUrl, description) = await GetMovieDescriptionAsync(titleNode);
 
-            var title = ShowTimeHelper.RemoveVersion(titleNode.InnerText);
-            var (type, language) = ShowTimeHelper.GetVersion(GetNote(movieNode), titleNode.InnerText, description);
+            var title = titleNode.InnerText;
+            var (type, language) = ShowTimeHelper.GetVersion(GetNote(movieNode), title, description);
             Movie movie = await ProcessMovieAsync(title, description);
             var showDateTime = GetShowDateTime(date, movieNode);
             if (showDateTime == null) continue;
