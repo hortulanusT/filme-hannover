@@ -40,31 +40,6 @@ public partial class AstorScraper : IScraper
 		_movieService = movieService;
 	}
 
-	private string SanitizeTitle(string title, string? eventTitle)
-	{
-		// If the event title is "Events", return the title as is, as it is a generic title and not part of the movie title
-		if (eventTitle?.Equals("Events", StringComparison.OrdinalIgnoreCase) != false)
-		{
-			_logger.LogDebug("Event title is null or 'Events', returning title as is.");
-			return title;
-		}
-		var regexString = @$"/((?>\(?\s?{Regex.Escape(eventTitle)}\s?\d*\/?\d*:?\s?\)?))";
-		try
-		{
-			var regex = new Regex(regexString, RegexOptions.IgnoreCase | RegexOptions.Multiline);
-			foreach (Match match in regex.Matches(title))
-			{
-				_logger.LogDebug("Removing event title '{EventTitle}' from movie title '{Title}'.", match, title);
-				title = title.Replace(match.Value, string.Empty);
-			}
-		}
-		catch (Exception e)
-		{
-			_logger.LogError(e, "Failed to sanitize title.");
-		}
-		return title.Trim();
-	}
-
 	public async Task ScrapeAsync()
 	{
 		var data = await GetData();
@@ -120,31 +95,17 @@ public partial class AstorScraper : IScraper
 
 	private async Task<Movie> ProcessMovieAsync(AstorMovie astorMovie)
 	{
-		var releaseYear = astorMovie.year;
-		var title = astorMovie.name;
-		title = SanitizeTitle(title, null);
-
 		var movie = new Movie()
 		{
-			DisplayName = title,
-			Runtime = GetRuntime(astorMovie.minutes),
+			DisplayName = astorMovie.name,
+			Runtime = MovieHelper.ValidateRuntime(astorMovie.minutes),
 			Rating = MovieHelper.GetRatingFromAge(astorMovie.rating),
 		};
 
-		movie.SetReleaseDateFromYear(releaseYear);
+		movie.SetReleaseDateFromYear(astorMovie.year);
 		movie = await _movieService.CreateAsync(movie);
 		await _cinemaService.AddMovieToCinemaAsync(movie, _cinema);
 		return movie;
-	}
-
-	private static TimeSpan? GetRuntime(int minutes)
-	{
-		var runtime = TimeSpan.FromMinutes(minutes);
-		if (runtime.TotalMinutes < 5 || runtime.TotalHours > 12)
-		{
-			return null;
-		}
-		return runtime;
 	}
 
 	private async Task ProcessShowTimeAsync(Movie movie, Performance performance)
