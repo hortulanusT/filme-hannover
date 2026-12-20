@@ -40,15 +40,17 @@ namespace backend.Helpers
 			new(ShowTimeLanguage.Dutch, ["Niederländisch", "dutch"], ["niederl", "niedrl", "holl"], ["NL", "NLD", "DUT"]),
 			// CineStar uses ISO 639, so UK is Ukrainian and not the United Kingdom.
 			new(ShowTimeLanguage.Ukrainian, ["Ukrainisch", "ukrainian"], ["ukr"], ["UK", "UKR"]),
+			new(ShowTimeLanguage.Norwegian, ["Norwegisch", "norwegian"], ["norw"], ["NO", "NOR", "NB", "NN"]),
+			new(ShowTimeLanguage.Persian, ["Persisch", "persian", "farsi"], ["pers"], ["FA", "FAS", "PER"]),
+			new(ShowTimeLanguage.Portuguese, ["Portugiesisch", "portuguese"], ["port"], ["PT", "POR"]),
+			new(ShowTimeLanguage.Thai, ["Thailändisch", "thai"], [], ["TH", "THA"]),
 			new(ShowTimeLanguage.Other,
 				["Andere", "verschiedene", "afrikaans", "albanisch", "armenisch", "baskisch", "bengalisch", "bosnisch", "bulgarisch",
-				"estnisch", "farsi", "filipino", "finnisch", "flämisch", "georgisch", "griechisch", "greek", "hebräisch", "hebrew", "indonesisch", "isländisch",
+				"estnisch", "filipino", "finnisch", "flämisch", "georgisch", "griechisch", "greek", "hebräisch", "hebrew", "indonesisch", "isländisch",
 				"jiddisch", "kroatisch", "kurdisch", "lettisch", "litauisch", "malayalam", "mongolisch",
-				"norwegisch", "norwegian", "persisch", "persian", "portugiesisch", "portuguese", "punjabi", "rumänisch", "romanian",
-				"schweizerdeutsch", "serbisch", "slowakisch", "slowenisch", "tagalog", "tamil", "telugu", "thailändisch", "thai",
+				"punjabi", "rumänisch", "romanian", "schweizerdeutsch", "serbisch", "slowakisch", "slowenisch", "tagalog", "tamil", "telugu",
 				"tschechisch", "czech", "ungarisch", "hungarian", "urdu", "vietnamesisch", "vietnamese", "yoruba"],
-				["div", "finn", "fläm", "georg", "griech", "hebr", "isl", "kurd", "norw", "pers", "port",
-				"rum", "serb", "tschech", "ung", "versch", "vietn"],
+				["div", "finn", "fläm", "georg", "griech", "hebr", "isl", "kurd", "rum", "serb", "tschech", "ung", "versch", "vietn"],
 				["XX"]),
 		];
 

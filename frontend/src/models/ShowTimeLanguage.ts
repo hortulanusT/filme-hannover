@@ -17,6 +17,10 @@ export enum ShowTimeLanguage {
   Chinese = 15,
   Dutch = 16,
   Ukrainian = 17,
+  Norwegian = 18,
+  Persian = 19,
+  Portuguese = 20,
+  Thai = 21,
   Other = 254,
   Unknown = -1,
 }
@@ -61,6 +65,14 @@ export function getShowTimeLanguageString(
       return 'Niederländisch';
     case ShowTimeLanguage.Ukrainian:
       return 'Ukrainisch';
+    case ShowTimeLanguage.Norwegian:
+      return 'Norwegisch';
+    case ShowTimeLanguage.Persian:
+      return 'Persisch';
+    case ShowTimeLanguage.Portuguese:
+      return 'Portugiesisch';
+    case ShowTimeLanguage.Thai:
+      return 'Thailändisch';
     case ShowTimeLanguage.Other:
       return 'Andere';
   }
