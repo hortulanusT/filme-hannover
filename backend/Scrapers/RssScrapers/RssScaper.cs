@@ -56,8 +56,8 @@ public abstract class RssScraper(ILogger logger, Cinema cinema, CinemaService ci
 		{
 			items.Add(new()
 			{
-				Title = item.Title,
-				Body = item.Content,
+				Title = HtmlHelper.Decode(item.Title),
+				Body = HtmlHelper.Decode(item.Content),
 				Url = new Uri(item.Link),
 				Categories = [.. item.Categories]
 			});
