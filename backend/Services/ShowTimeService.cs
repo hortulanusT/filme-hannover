@@ -24,6 +24,7 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 		CorrectEndTime(showTime);
 		AddOriginalLanguage(showTime);
 		await SeparateOriginalAndDubbedVersionAsync(showTime);
+		AddOriginalLanguageToMovie(showTime);
 
 		// Check if the showtime is already in the database. Ids, Cinema and Time are not enough to uniquely identify a showtime.
 		var similarShowTimes = await Context.ShowTime.Where(s => s.StartTime == showTime.StartTime
@@ -90,6 +91,23 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 		{
 			showTime.Language = language;
 		}
+	}
+
+	/// <summary>
+	/// TMDb doesn't always tell which language is the original one, e.g. "The Fifth Element" is French on TMDb, but it's
+	/// spoken in English, Swedish and German. The original version at the cinema tells it in this case, as the language of
+	/// the cinema always wins.
+	/// </summary>
+	private static void AddOriginalLanguageToMovie(ShowTime showTime)
+	{
+		if (showTime.DubType is ShowTimeDubType.Regular
+			|| showTime.Movie.TmdbId is null
+			|| !string.IsNullOrWhiteSpace(showTime.Movie.OriginalLanguage))
+		{
+			return;
+		}
+
+		showTime.Movie.OriginalLanguage = ShowTimeHelper.GetLanguageCode(showTime.Language);
 	}
 
 	/// <summary>
