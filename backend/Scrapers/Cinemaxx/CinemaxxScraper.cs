@@ -1,6 +1,7 @@
 ﻿using backend.Helpers;
 using backend.Models;
 using backend.Services;
+using Microsoft.Extensions.Logging;
 
 namespace backend.Scrapers.Cinemaxx;
 
@@ -25,21 +26,23 @@ public class CinemaxxScraper : IScraper
 	private readonly CinemaService _cinemaService;
 	private readonly ShowTimeService _showTimeService;
 	private readonly MovieService _movieService;
+	private readonly ILogger<CinemaxxScraper> _logger;
 
-	public CinemaxxScraper(MovieService movieService, ShowTimeService showTimeService, CinemaService cinemaService)
+	public CinemaxxScraper(ILogger<CinemaxxScraper> logger, MovieService movieService, ShowTimeService showTimeService, CinemaService cinemaService)
 	{
 		_cinemaService = cinemaService;
 		_cinema = _cinemaService.Create(_cinema);
 		_showTimeService = showTimeService;
 		_movieService = movieService;
+		_logger = logger;
 	}
 
 	public async Task ScrapeAsync()
 	{
 
 
-		// Make an initial request to set cookies
-		await HttpHelper.GetHtmlDocumentAsync(_baseUri);
+		// Make an initial request to set cookies. The program can often be read without them, so an error is only logged.
+		await HttpHelper.GetHtmlDocumentAsync(_baseUri).LogErrorAsync(_logger);
 
 		var cookies = HttpHelper.GetCookies();
 
