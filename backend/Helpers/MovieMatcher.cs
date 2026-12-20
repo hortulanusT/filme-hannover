@@ -86,6 +86,12 @@ public static class MovieMatcher
 
 	private static TitleMatch GetTitleMatch(MovieIdentity movie, MovieIdentity candidate)
 	{
+		if (movie.Titles.Any(t => MovieTitleComparer.IsCombinationOf(t, candidate.Titles))
+			|| candidate.Titles.Any(t => MovieTitleComparer.IsCombinationOf(t, movie.Titles)))
+		{
+			return TitleMatch.Exact;
+		}
+
 		return movie.Titles
 			.SelectMany(_ => candidate.Titles, MovieTitleComparer.Compare)
 			.DefaultIfEmpty(TitleMatch.None)
