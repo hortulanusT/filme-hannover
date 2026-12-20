@@ -189,14 +189,8 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		}
 
 		var runtime = TimeSpan.FromMinutes(tmdbRuntime.Value);
-		if (HasKnownRuntime(movie))
-		{
-			return (movie.Runtime - runtime).Duration() < TimeSpan.FromMinutes(10) ? runtime : movie.Runtime;
-		}
-
-		// Short films are most likely a wrong match, e.g. for sneak previews, so keep the placeholder for them.
-		var isWrongMatch = movie.Runtime == Constants.AverageMovieRuntime && tmdbRuntime < Constants.MinimumFeatureRuntime;
-		return isWrongMatch ? movie.Runtime : runtime;
+		var isTooDifferent = HasKnownRuntime(movie) && (movie.Runtime - runtime).Duration() >= TimeSpan.FromMinutes(10);
+		return isTooDifferent ? movie.Runtime : runtime;
 	}
 
 	private static Uri? SelectTrailer(TMDbLib.Objects.Movies.Movie tmdbResult)
