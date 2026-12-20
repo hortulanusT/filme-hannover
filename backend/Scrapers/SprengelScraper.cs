@@ -74,7 +74,7 @@ public class SprengelScraper : IcalScraper, IScraper
 	{
 		var showTime = GetShowTimeFromCalendarEvent(calendarEvent, movie, _cinema);
 		if (showTime is null) return;
-		(showTime.DubType, showTime.Language) = ShowTimeHelper.GetVersion(details);
+		(showTime.DubType, showTime.Language) = ShowTimeHelper.GetVersion([calendarEvent.Summary, .. details]);
 		await _showTimeService.CreateAsync(showTime);
 	}
 

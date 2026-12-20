@@ -89,6 +89,7 @@ internal abstract class SchemaOrgScraper(ILogger logger, Cinema cinema, CinemaSe
 		}
 		var movie = await MovieService.CreateAsync(displayName);
 		await CinemaService.AddMovieToCinemaAsync(movie, Cinema);
+		var (dubType, language) = ShowTimeHelper.GetVersion(displayName);
 
 		var showTime = new ShowTime
 		{
@@ -96,8 +97,8 @@ internal abstract class SchemaOrgScraper(ILogger logger, Cinema cinema, CinemaSe
 			EndTime = endTime,
 			Cinema = Cinema,
 			Movie = movie,
-			DubType = ShowTimeDubType.Regular,
-			Language = ShowTimeLanguage.German,
+			DubType = dubType,
+			Language = language,
 			Url = musicEvent.Offers.Value1.FirstOrDefault()?.Url.FirstOrDefault() ?? Cinema.Url,
 		};
 		await ShowTimeService.CreateAsync(showTime);
