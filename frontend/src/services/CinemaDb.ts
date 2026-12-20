@@ -196,14 +196,16 @@ export default class CinemaDb extends Dexie {
 
   public async getEventData(
     startDate: Date,
-    endDate: Date,
+    lastDay: Date,
     selectedCinemaIds: number[],
     selectedMovieIds: number[],
     selectedShowTimeDubTypes: number[],
   ): Promise<EventData[]> {
     const showTimeResults = await this.showTimes
       .where('startTime')
-      .between(startDate, endDate)
+      .aboveOrEqual(startDate)
+      // Showings after midnight belong to the day before, so only the date tells the day
+      .and((showtime) => showtime.date <= lastDay)
       .and(
         (showtime) =>
           selectedCinemaIds.includes(showtime.cinema) &&
@@ -230,7 +232,7 @@ export default class CinemaDb extends Dexie {
     return eventData;
   }
 
-  public async getEndDate(
+  public async getLastDay(
     startDate: Date,
     selectedCinemaIds: number[],
     selectedMovieIds: number[],
@@ -254,10 +256,6 @@ export default class CinemaDb extends Dexie {
           }
         }
       });
-
-    lastKey.setHours(23);
-    lastKey.setMinutes(59);
-    lastKey.setSeconds(59);
 
     return lastKey;
   }

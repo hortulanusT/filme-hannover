@@ -28,6 +28,7 @@ export default class ShowTime extends Entity<CinemaDb> {
   }
 
   id!: number;
+  /** The day the showing is listed under, showings after midnight belong to the day before */
   date!: Date;
   startTime!: Date;
   endTime!: Date;
