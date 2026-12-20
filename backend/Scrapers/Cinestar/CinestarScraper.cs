@@ -26,7 +26,6 @@ internal sealed class CinestarScraper : IScraper
 
 	private readonly MovieService _movieService;
 	private readonly CinemaService _cinemaService;
-	private readonly IEnumerable<string> _eventTitles = ["CineSpecial:", "Cinelady Preview", "Kinofest:", "Happy Family Preview", "Mein Erster Kinobesuch", "CineAnime:", "Preview"];
 
 	public CinestarScraper(MovieService movieService, ShowTimeService showTimeService, CinemaService cinemaService)
 	{
@@ -54,13 +53,10 @@ internal sealed class CinestarScraper : IScraper
 
 	private async Task<Movie> ProcessMovieAsync(CinestarMovie cinestarMovie)
 	{
-		var title = cinestarMovie.Title;
-		title = SanitizeTitle(title);
-
 		var movie = new Movie()
 		{
-			DisplayName = title,
-			Rating = GetRating(cinestarMovie),
+			DisplayName = cinestarMovie.Title,
+			Rating = MovieHelper.GetRatingMatch(cinestarMovie.Attributes.Find(e => e.StartsWith("FSK_"))),
 			Runtime = MovieHelper.ValidateRuntime(cinestarMovie.Duration),
 		};
 
@@ -68,21 +64,6 @@ internal sealed class CinestarScraper : IScraper
 		await _cinemaService.AddMovieToCinemaAsync(movie, _cinema);
 
 		return movie;
-	}
-
-	private static MovieRating GetRating(CinestarMovie movie)
-	{
-		var rating = MovieRating.Unknown;
-		var fskAttribute = movie.Attributes.ToList().Find(e => e.StartsWith("FSK_"));
-		if (fskAttribute != null)
-		{
-			var ratingString = fskAttribute.Replace("FSK_", string.Empty);
-			if (int.TryParse(ratingString, out var ratingInt))
-			{
-				rating = (MovieRating)ratingInt;
-			}
-		}
-		return rating;
 	}
 
 	private async Task ProcessShowTimeAsync(Movie movie, CinestarShowtime cinestarShowtime, string title)
@@ -143,15 +124,6 @@ internal sealed class CinestarScraper : IScraper
 		}
 
 		return ShowTimeDubType.Regular;
-	}
-
-	private string SanitizeTitle(string title)
-	{
-		foreach (var eventTitle in _eventTitles)
-		{
-			title = title.Replace(eventTitle, string.Empty, StringComparison.CurrentCultureIgnoreCase);
-		}
-		return title;
 	}
 
 	private async Task<IEnumerable<CinestarMovie>> GetMovieListAsync()
