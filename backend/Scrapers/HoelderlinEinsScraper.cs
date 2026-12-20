@@ -67,13 +67,13 @@ internal sealed class HoelderlinEinsScraper : IcalScraper, IScraper
 
 			foreach (var calendarEvent in icalDocument.Events)
 			{
-				var movie = GetMovieFromCalendarEvent(icalDocument.Events.First());
+				var movie = GetMovieFromCalendarEvent(calendarEvent);
 				if (movie is null) continue;
 				movie = await _movieService.CreateAsync(movie);
 				await _cinemaService.AddMovieToCinemaAsync(movie, _cinema);
 
 				var showTime = GetShowTimeFromCalendarEvent(calendarEvent, movie, _cinema);
-				if (showTime is null) return;
+				if (showTime is null) continue;
 				await _showTimeService.CreateAsync(showTime);
 			}
 		}
