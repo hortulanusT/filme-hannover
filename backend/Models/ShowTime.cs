@@ -46,6 +46,16 @@ public class ShowTime
     }
 
     /// <summary>
+    /// Returns the ID of the showing in calendar files. The same showing always gets the same ID, so calendar apps
+    /// recognize it after an update. The frontend uses it as well, so a showing added from both isn't there twice.
+    /// </summary>
+    public string GetCalendarId()
+    {
+        var url = Url ?? Cinema.Url;
+        return $"{StartTime.ToUniversalTime():yyyyMMdd'T'HHmmss'Z'}-{Uri.EscapeDataString(url.AbsoluteUri)}@filme-hannover.de";
+    }
+
+    /// <summary>
     /// Returns if the movie is shown in its original version, with or without subtitles. Cinemas usually don't mention it
     /// for German movies, so the original language of the movie decides it for regular showings.
     /// </summary>
