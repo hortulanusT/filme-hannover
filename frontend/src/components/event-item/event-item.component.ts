@@ -3,15 +3,6 @@ import css from './event-item.component.css?inline';
 import CalendarIcon from '@material-symbols/svg-400/outlined/calendar_add_on.svg?raw';
 import { createCalendarFile } from '../../services/CalendarFile';
 import { EventData } from '../../models/EventData';
-import {
-  getShowTimeDubTypeAttributeString,
-  getShowTimeFilterDubType,
-  ShowTimeDubType,
-} from '../../models/ShowTimeDubType';
-import {
-  getShowTimeLanguageString,
-  ShowTimeLanguage,
-} from '../../models/ShowTimeLanguage';
 const styleSheet = new CSSStyleSheet();
 styleSheet.replaceSync(css);
 // Part of the template, so the icon only has to be parsed once
@@ -131,34 +122,12 @@ export default class EventItemElement extends HTMLElement {
     }, 10_000);
   }
 
-  private static BuildSuffixString(dubType: string, language: string) {
-    if (!dubType && !language) {
-      return '';
-    }
-    let suffix = dubType;
-    if (suffix && language) {
-      suffix += ',\xa0';
-    }
-    if (language) {
-      suffix += language;
-    }
-    return '(' + suffix + ')';
-  }
-
+  /**
+   * Returns the infos in brackets, e.g. "(OmU, Englisch)". The texts are provided by the backend.
+   */
   private static GetSuffix(event: EventData) {
-    const isRegular =
-      getShowTimeFilterDubType(event.dubType, event.language) ===
-      ShowTimeDubType.Regular;
-    if (isRegular && event.language === ShowTimeLanguage.German) {
-      // This is only a hint for German movies, the showing is still filtered like
-      // any other regular one.
-      return event.isOriginal ? '(dt.\xa0Original)' : '';
-    }
-
-    return EventItemElement.BuildSuffixString(
-      getShowTimeDubTypeAttributeString(event.dubType),
-      getShowTimeLanguageString(event.language),
-    );
+    const infos = event.infos.map((info) => info.text).join(', ');
+    return infos ? `(${infos})` : '';
   }
 
   static BuildElement(event: EventData) {
