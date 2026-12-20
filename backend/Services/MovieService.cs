@@ -72,6 +72,8 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	{
 		logger.LogInformation("Creating movie {Title}", movie.DisplayName);
 		await Context.Movies.AddAsync(movie);
+		// The movie can only be found again once it's saved. Its first showtime might be expired, so don't wait for that.
+		await Context.SaveChangesAsync();
 		return movie;
 	}
 
