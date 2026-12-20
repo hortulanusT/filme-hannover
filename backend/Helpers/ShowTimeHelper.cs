@@ -116,6 +116,8 @@ namespace backend.Helpers
 
 		private static readonly Regex _versionRegex = new(_versionPattern, _regexOptions, _regexTimeout);
 
+		private static readonly Regex _whitespaceRegex = new(@"\s+", RegexOptions.None, _regexTimeout);
+
 		/// <summary>
 		/// Matches a version marker at the end of a title, including the separator in front of it.
 		/// </summary>
@@ -230,7 +232,9 @@ namespace backend.Helpers
 		/// </summary>
 		public static string RemoveVersion(string title)
 		{
-			var result = _titleBracketRegex.Replace(title, string.Empty);
+			// Titles from web pages can contain line breaks and long runs of spaces, which make the patterns far too slow
+			var result = _whitespaceRegex.Replace(title, " ").Trim();
+			result = _titleBracketRegex.Replace(result, string.Empty);
 			result = _titleNoteRegex.Replace(result, string.Empty);
 			result = _titleSuffixRegex.Replace(result, string.Empty);
 			result = _titlePrefixRegex.Replace(result, string.Empty).Trim();
