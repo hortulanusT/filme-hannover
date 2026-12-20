@@ -17,6 +17,7 @@ export class EventData {
     this.url = showTime.url;
     this.language = showTime.language;
     this.dubType = showTime.dubType;
+    this.calendarId = showTime.calendarId;
   }
 
   startTime: Date;
@@ -30,4 +31,5 @@ export class EventData {
   url: URL;
   language: ShowTimeLanguage;
   dubType: ShowTimeDubType;
+  calendarId?: string;
 }

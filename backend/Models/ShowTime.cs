@@ -41,6 +41,16 @@ public class ShowTime
         return EndTime ?? (StartTime.ToUniversalTime() + Movie.Runtime).ToLocalTime();
     }
 
+    /// <summary>
+    /// Returns the ID of the showing in calendar files. The same showing always gets the same ID, so calendar apps
+    /// recognize it after an update. The frontend uses it as well, so a showing added from both isn't there twice.
+    /// </summary>
+    public string GetCalendarId()
+    {
+        var url = Url ?? Cinema.Url;
+        return $"{StartTime.ToUniversalTime():yyyyMMdd'T'HHmmss'Z'}-{Uri.EscapeDataString(url.AbsoluteUri)}@filme-hannover.de";
+    }
+
     public string GetShowTimeSuffix()
     {
         if (DubType == ShowTimeDubType.Regular && Language == ShowTimeLanguage.German)

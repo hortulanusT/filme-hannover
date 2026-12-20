@@ -14,6 +14,7 @@ export default class ShowTime extends Entity<CinemaDb> {
     url: URL,
     language: ShowTimeLanguage,
     dubType: ShowTimeDubType,
+    calendarId: string,
   ) {
     super();
     this.id = id;
@@ -25,6 +26,7 @@ export default class ShowTime extends Entity<CinemaDb> {
     this.url = url;
     this.language = language;
     this.dubType = dubType;
+    this.calendarId = calendarId;
   }
 
   id!: number;
@@ -37,4 +39,6 @@ export default class ShowTime extends Entity<CinemaDb> {
   url!: URL;
   language!: ShowTimeLanguage;
   dubType!: ShowTimeDubType;
+  /** The ID in calendar files, the same as in the ones of the backend. Missing if the browser still uses older data */
+  calendarId?: string;
 }

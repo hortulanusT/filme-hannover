@@ -43,6 +43,11 @@ public record ShowTimeDto
 	public ShowTimeLanguage Language { get; init; }
 	public ShowTimeDubType DubType { get; init; }
 	public required Uri Url { get; init; }
+
+	/// <summary>
+	/// The ID in calendar files.
+	/// </summary>
+	public required string CalendarId { get; init; }
 }
 
 public class JsonDataRenderer(DatabaseContext context) : IRenderer
@@ -101,6 +106,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				Language = s.Language,
 				DubType = s.DubType,
 				Url = s.Url ?? s.Cinema.Url,
+				CalendarId = s.GetCalendarId(),
 			})
 			.ToList();
 
