@@ -46,7 +46,9 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 			{
 				var calendarEvent = new CalendarEvent
 				{
+					Uid = GetUid(showTime),
 					Start = new CalDateTime(showTime.StartTime, "Europe/Berlin"),
+					End = new CalDateTime(showTime.GetEndTime(), "Europe/Berlin"),
 					Summary = $"{movie.DisplayName} {showTime.GetShowTimeSuffix()}",
 					Location = showTime.Cinema.DisplayName,
 					Organizer = new Organizer() { CommonName = showTime.Cinema.DisplayName, Value = showTime.Cinema.Url },
@@ -59,5 +61,15 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 			}
 		}
 		return calendar;
+	}
+
+	/// <summary>
+	/// The same showing always gets the same ID, so calendar apps recognize it after an update. It's the same ID as in the
+	/// calendar files of the frontend.
+	/// </summary>
+	private static string GetUid(ShowTime showTime)
+	{
+		var url = showTime.Url ?? showTime.Cinema.Url;
+		return $"{showTime.StartTime.ToUniversalTime():yyyyMMdd'T'HHmmss'Z'}-{Uri.EscapeDataString(url.AbsoluteUri)}@filme-hannover.de";
 	}
 }
