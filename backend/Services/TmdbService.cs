@@ -29,7 +29,7 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 	/// </summary>
 	public async Task<Movie?> FindMovieAsync(MovieIdentity movie)
 	{
-		// TMDb hides some regular movies as adult content in the search, e.g. "Eternity", although they aren't marked as such.
+		// TMDb hides adult movies in the search, but some of them are regular ones, e.g. "Eternity".
 		return await FindMovieAsync(movie, includeAdult: false) ?? await FindMovieAsync(movie, includeAdult: true);
 	}
 
@@ -42,7 +42,7 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 		{
 			foreach (var id in await SearchAsync(searchTerm, movie, includeAdult))
 			{
-				if (!candidates.ContainsKey(id) && await GetMovieAsync(id) is { Adult: false } details)
+				if (!candidates.ContainsKey(id) && await GetMovieAsync(id) is { } details)
 				{
 					candidates.Add(id, GetCandidate(details));
 				}
@@ -110,7 +110,8 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 			movie.Id,
 			new MovieIdentity([.. titles], movie.ReleaseDate?.Year, movie.Runtime > 0 ? movie.Runtime : null),
 			movie.ReleaseDate,
-			movie.Popularity ?? 0);
+			movie.Popularity ?? 0,
+			movie.Adult);
 	}
 
 	public void Dispose() => _client.Dispose();

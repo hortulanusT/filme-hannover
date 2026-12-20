@@ -11,7 +11,7 @@ public sealed record MovieIdentity(IReadOnlyCollection<string> Titles, int? Year
 /// <summary>
 /// A movie that could be the one we are looking for.
 /// </summary>
-public sealed record MovieCandidate(int Id, MovieIdentity Identity, DateTime? ReleaseDate, double Popularity);
+public sealed record MovieCandidate(int Id, MovieIdentity Identity, DateTime? ReleaseDate, double Popularity, bool IsAdult);
 
 /// <summary>
 /// Decides if two movies are the same. The title alone isn't enough for that, so year and runtime count as well.
@@ -25,6 +25,11 @@ public static class MovieMatcher
 	private const int _acceptedScore = 50;
 
 	/// <summary>
+	/// Adult movies often use the titles of well-known movies, so the title alone isn't enough. Year or runtime have to fit as well.
+	/// </summary>
+	private const int _acceptedAdultScore = 70;
+
+	/// <summary>
 	/// From this score on, title and either year or runtime fit, so there is no need to search any further.
 	/// </summary>
 	private const int _certainScore = 75;
@@ -36,7 +41,7 @@ public static class MovieMatcher
 	{
 		return candidates
 			.Select(candidate => (candidate, score: GetTmdbScore(movie, candidate.Identity)))
-			.Where(e => e.score >= _acceptedScore)
+			.Where(e => e.score >= (e.candidate.IsAdult ? _acceptedAdultScore : _acceptedScore))
 			.OrderByDescending(e => e.score + GetPreference(movie, e.candidate))
 			.FirstOrDefault().candidate;
 	}
