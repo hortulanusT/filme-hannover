@@ -1,7 +1,6 @@
 ﻿using backend.Helpers;
 using backend.Models;
 using backend.Services;
-using HtmlAgilityPack;
 using Ical.Net.CalendarComponents;
 using System.Text;
 
@@ -107,7 +106,7 @@ public class SprengelScraper : IcalScraper, IScraper
 			var icalLink = eventNode.SelectSingleNode(_icalLinkSelector)?.GetAttributeValue("href", "");
 			if (string.IsNullOrEmpty(icalLink)) continue;
 
-			var details = eventNode.SelectNodes(_movieDetailsSelector)?.Select(e => HtmlEntity.DeEntitize(e.InnerText).Trim()).ToArray();
+			var details = eventNode.SelectNodes(_movieDetailsSelector)?.Select(e => e.InnerText.Trim()).ToArray();
 			result.Add((new Uri(_baseUri, icalLink), details ?? []));
 		}
 

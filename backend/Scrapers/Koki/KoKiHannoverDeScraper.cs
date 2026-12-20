@@ -160,7 +160,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 	private static EventDetailJson? GetEventJsonFromEventPage(HtmlDocument eventPage)
 	{
 		var dateString = eventPage.DocumentNode.SelectSingleNode(_eventPageDateSelector)?.InnerText.Replace(" ab ", " ").Replace("Uhr", "").Trim();
-		var name = eventPage.DocumentNode.SelectSingleNode(_eventPageTitleSelector) is { } titleElement ? HtmlEntity.DeEntitize(titleElement.InnerText).Trim() : null;
+		var name = eventPage.DocumentNode.SelectSingleNode(_eventPageTitleSelector)?.InnerText.Trim();
 
 		if (string.IsNullOrWhiteSpace(dateString) ||
 			name is null ||
@@ -195,10 +195,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 
 		if (eventHtmlJson?.Success == true)
 		{
-			var eventHtml = string.Concat(eventHtmlJson.Items);
-			var doc = new HtmlDocument();
-			doc.LoadHtml(eventHtml);
-			return doc;
+			return HtmlHelper.Load(string.Concat(eventHtmlJson.Items));
 		}
 
 		return null;

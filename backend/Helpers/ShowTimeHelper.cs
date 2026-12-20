@@ -1,5 +1,4 @@
 ﻿using backend.Models;
-using HtmlAgilityPack;
 using System.Text.RegularExpressions;
 
 namespace backend.Helpers
@@ -186,8 +185,7 @@ namespace backend.Helpers
 
 			foreach (var text in texts)
 			{
-				// The texts are often taken from HTML as they are, e.g. "d&auml;n.OmU"
-				foreach (Match match in _versionRegex.Matches(HtmlEntity.DeEntitize(text ?? string.Empty)))
+				foreach (Match match in _versionRegex.Matches(text ?? string.Empty))
 				{
 					var matchType = GetDubType(match);
 					// The enum values are ordered from the least to the most specific type
