@@ -79,7 +79,6 @@ public partial class CinemaDelSolScraper(ILogger<CinemaDelSolScraper> logger, Mo
 				Movie = movie,
 				Cinema = Cinema,
 				StartTime = date,
-				EndTime = date.Add(movie.Runtime),
 				DubType = dubType,
 				Language = language,
 				Url = item.Url,
