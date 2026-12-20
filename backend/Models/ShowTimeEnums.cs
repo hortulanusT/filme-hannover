@@ -28,6 +28,10 @@ public enum ShowTimeLanguage
     Chinese = 15,
     Dutch = 16,
     Ukrainian = 17,
+    Norwegian = 18,
+    Persian = 19,
+    Portuguese = 20,
+    Thai = 21,
     Other = 254,
     Unknown = -1,
 }
