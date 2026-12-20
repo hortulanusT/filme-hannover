@@ -44,7 +44,8 @@ public record ShowTimeDto
 	public int Cinema { get; init; }
 	public ShowTimeLanguage Language { get; init; }
 	public ShowTimeDubType DubType { get; init; }
-	public bool IsOriginal { get; init; }
+	/// <summary>Null if the cinema doesn't say which version it shows.</summary>
+	public bool? IsOriginal { get; init; }
 	public IEnumerable<ShowTimeInfo> Infos { get; init; } = [];
 	public required Uri Url { get; init; }
 

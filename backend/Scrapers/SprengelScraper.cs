@@ -71,7 +71,8 @@ public class SprengelScraper : IcalScraper, IScraper
 	{
 		var showTime = GetShowTimeFromCalendarEvent(calendarEvent, movie, _cinema);
 		if (showTime is null) return;
-		(showTime.DubType, showTime.Language) = ShowTimeHelper.GetVersion([calendarEvent.Summary, .. details]);
+		// The Sprengel only names the version of some showings, e.g. not "OmU" for a Bulgarian movie
+		(showTime.DubType, showTime.Language) = ShowTimeHelper.GetVersionOrUnknown([calendarEvent.Summary, .. details]);
 		await _showTimeService.CreateAsync(showTime);
 	}
 
