@@ -47,6 +47,7 @@ public record ShowTimeDto
 	public ShowTimeLanguage Language { get; init; }
 	public ShowTimeDubType DubType { get; init; }
 	public bool IsOriginal { get; init; }
+	public IEnumerable<ShowTimeInfo> Infos { get; init; } = [];
 	public required Uri Url { get; init; }
 }
 
@@ -108,6 +109,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				Language = s.Language,
 				DubType = s.DubType,
 				IsOriginal = s.IsOriginal(),
+				Infos = s.GetInfos(),
 				Url = s.Url ?? s.Cinema.Url,
 			})
 			.ToList();

@@ -7,21 +7,6 @@ export enum ShowTimeDubType {
   SubtitledEnglish = 3,
 }
 
-export function getShowTimeDubTypeAttributeString(
-  showTimeDubType: ShowTimeDubType,
-): string {
-  switch (showTimeDubType) {
-    case ShowTimeDubType.OriginalVersion:
-      return 'OV';
-    case ShowTimeDubType.Subtitled:
-      return 'OmU';
-    case ShowTimeDubType.SubtitledEnglish:
-      return 'OmeU';
-    default:
-      return '';
-  }
-}
-
 export function getShowTimeDubTypeLabelString(
   showTimeDubType: ShowTimeDubType,
 ): string {

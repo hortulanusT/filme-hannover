@@ -5,7 +5,7 @@ const maxLineLength = 75;
 /**
  * Creates a calendar file (RFC 5545) with a single showing.
  * @param event The showing.
- * @param suffix The version and language as shown on the page, e.g. "(OmU, Englisch)".
+ * @param suffix The infos as shown on the page, e.g. "(OmU, Englisch)".
  */
 export function createCalendarFile(event: EventData, suffix: string): File {
   const start = formatDate(event.startTime);
