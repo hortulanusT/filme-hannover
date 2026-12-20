@@ -180,7 +180,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 	private static string GetText(HtmlNode? node)
 	{
 		// Sanitize the string
-		return HtmlEntity.DeEntitize(node?.InnerText ?? string.Empty).ReplaceLineEndings().Replace("\t", "").Trim();
+		return (node?.InnerText ?? string.Empty).ReplaceLineEndings().Replace("\t", "").Trim();
 	}
 
 	[GeneratedRegex(@"\d{1,2}.\d{2}\s*Uhr:\s*(.*)")]
