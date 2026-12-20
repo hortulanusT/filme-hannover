@@ -180,7 +180,7 @@ export default class FilterService {
           this.startDate = firstShowTimeDate;
         }
         // To fill up the requested visible days, we need to get the nth day for that range.
-        const endDate: Date = await this.db.getEndDate(
+        const lastDay: Date = await this.db.getLastDay(
           this.startDate,
           this.selectedCinemaIds,
           this.selectedMovieIds,
@@ -190,7 +190,7 @@ export default class FilterService {
 
         return await this.db.getEventData(
           this.startDate,
-          endDate,
+          lastDay,
           this.selectedCinemaIds,
           this.selectedMovieIds,
           this.selectedShowTimeDubTypes,
@@ -202,8 +202,8 @@ export default class FilterService {
       return;
     }
     const lastEventTime = events[events.length - 1].startTime;
-    this.startDate = new Date(lastEventTime);
-    this.startDate.setSeconds(this.startDate.getSeconds() + 1);
+    // Don't use setSeconds() here, it goes back an hour in the night the clocks are set back
+    this.startDate = new Date(lastEventTime.getTime() + 1000);
     const splitEvents = this.splitEventsIntoDays(events);
 
     this.emitter.emit(
