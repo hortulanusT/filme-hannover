@@ -134,7 +134,7 @@ public partial class AstorScraper : IScraper
 			Url = performanceUrl,
 			Cinema = _cinema,
 			Movie = movie,
-			Infos = ShowTimeInfoHelper.GetInfos([title, performance.title, .. performance.filterIds.Select(f => _eventNames.GetValueOrDefault(f))]),
+			Infos = ShowTimeInfoHelper.GetInfos([title, performance.title], performance.filterIds.Select(f => _eventNames.GetValueOrDefault(f))),
 		};
 
 		await _showTimeService.CreateAsync(showTime);

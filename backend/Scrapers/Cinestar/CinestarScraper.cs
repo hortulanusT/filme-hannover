@@ -92,7 +92,7 @@ internal sealed class CinestarScraper : IScraper
 			Url = new Uri(showTimeUrl),
 			Cinema = _cinema,
 			Movie = movie,
-			Infos = ShowTimeInfoHelper.GetInfos([title, .. GetEventNames(cinestarShowtime.Attributes)]),
+			Infos = ShowTimeInfoHelper.GetInfos([title], GetEventNames(cinestarShowtime.Attributes)),
 		};
 
 		await _showTimeService.CreateAsync(showTime);

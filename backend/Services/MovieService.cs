@@ -25,6 +25,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			movie.DisplayName = ShowTimeInfoHelper.SneakTitle;
 			movie.ReleaseDate = null;
 			movie.Runtime = null;
+			movie.Rating = MovieRating.Unknown;
 		}
 		// Check if the movie is already in the database
 		var existingMovie = await FindMovieAsync(movie);
@@ -115,6 +116,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			// Operas, sneak previews etc. are not on TMDb, but there are movies with the same title.
 			if (movie.Aliases.Any(a => MovieTitleComparer.IsEvent(a.Value)))
 			{
+				movie.DisplayName = ShowTimeInfoHelper.RemoveLabels(movie.DisplayName, keepCuts: true);
 				return movie;
 			}
 
@@ -130,10 +132,10 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 				movie.Runtime = DetermineMovieLength(movie, tmdbMovieDetails.Runtime);
 				movie.TrailerUrl = SelectTrailer(tmdbMovieDetails);
 			}
-			else if (ShowTimeInfoHelper.GetInfos(movie.DisplayName).Count > 0)
+			else
 			{
-				// The labels are part of the showing
-				movie.DisplayName = ShowTimeInfoHelper.RemoveLabels(movie.DisplayName);
+				// The labels are part of the showing or don't say anything. Versions like "Final Cut" are part of the name.
+				movie.DisplayName = ShowTimeInfoHelper.RemoveLabels(movie.DisplayName, keepCuts: true);
 			}
 		}
 		catch (Exception ex)
