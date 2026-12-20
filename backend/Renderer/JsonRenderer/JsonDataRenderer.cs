@@ -74,11 +74,13 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				ShopUrl = c.ShopUrl,
 				Color = c.Color,
 				IconClass = c.IconClass,
-				Movies = c.Movies.Select(m => m.Id).ToList(),
+				Movies = c.Movies.Where(m => m.ShowTimes.Count > 0).Select(m => m.Id).ToList(),
 			})
 			.ToList();
 
+		// Some cinemas list movies before there are any showings
 		var movies = context.Movies
+			.Where(m => m.ShowTimes.Count > 0)
 			.OrderBy(e => e.DisplayName)
 			.Select(m => new MovieDto
 			{
