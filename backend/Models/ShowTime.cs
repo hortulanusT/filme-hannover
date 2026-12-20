@@ -59,11 +59,21 @@ public class ShowTime
     /// Returns if the movie is shown in its original version, with or without subtitles. Cinemas usually don't mention it
     /// for German movies, so the original language of the movie decides it for regular showings.
     /// </summary>
-    public bool IsOriginal()
+    /// <returns>Null if the cinema doesn't say which version it shows, unless it's a German movie.</returns>
+    public bool? IsOriginal()
     {
-        return DubType is not ShowTimeDubType.Regular
-            || (Language is ShowTimeLanguage.German or ShowTimeLanguage.Unknown
-                && "de".Equals(Movie.OriginalLanguage, StringComparison.OrdinalIgnoreCase));
+        if (DubType is not ShowTimeDubType.Regular)
+        {
+            return true;
+        }
+
+        var isGermanMovie = "de".Equals(Movie.OriginalLanguage, StringComparison.OrdinalIgnoreCase);
+        return Language switch
+        {
+            ShowTimeLanguage.German => isGermanMovie,
+            ShowTimeLanguage.Unknown => isGermanMovie ? true : null,
+            _ => false,
+        };
     }
 
     /// <summary>
@@ -98,7 +108,12 @@ public class ShowTime
         if ((DubType, Language) is (ShowTimeDubType.Regular or ShowTimeDubType.OriginalVersion, ShowTimeLanguage.German)
             or (ShowTimeDubType.Regular, ShowTimeLanguage.Unknown))
         {
-            return IsOriginal() ? "dt. Original" : string.Empty;
+            return IsOriginal() switch
+            {
+                true => "dt. Original",
+                null => "Fassung unbekannt",
+                false => string.Empty,
+            };
         }
 
         // Showings dubbed in another language don't have a type and the language of an original version might be unknown
