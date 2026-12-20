@@ -67,8 +67,7 @@ public class CinemotionScraper : IScraper
 
 	private async Task ProcessShowTimeAsync(Movie movie, CinemotionPerformance performance)
 	{
-		var dubType = GetShowTimeDubType(performance);
-		var language = dubType != ShowTimeDubType.Regular ? ShowTimeLanguage.Unknown : ShowTimeLanguage.German;
+		var (dubType, language) = ShowTimeHelper.NormalizeVersion(GetShowTimeDubType(performance), null);
 
 		var showTime = new ShowTime()
 		{
@@ -109,18 +108,10 @@ public class CinemotionScraper : IScraper
 		var movie = new Movie()
 		{
 			DisplayName = cinemotionMovie.Title,
-			Runtime = GetRuntime(cinemotionMovie),
+			Runtime = MovieHelper.ValidateRuntime(cinemotionMovie.Length),
 			Rating = cinemotionMovie.Fsk ?? MovieRating.Unknown,
 		};
 
 		return await _movieService.CreateAsync(movie);
-	}
-
-	private static TimeSpan? GetRuntime(CinemotionMovie movie)
-	{
-		if (movie.Length is null) return null;
-		var length = TimeSpan.FromMinutes(movie.Length.Value);
-		if (length.TotalMinutes < 5 || length.TotalHours > 12) return null;
-		return length;
 	}
 }
