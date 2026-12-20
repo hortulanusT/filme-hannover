@@ -201,8 +201,8 @@ namespace backend.Helpers
 
 		/// <summary>
 		/// Adds the language if there is none. The ShowTimeService checks if the showing is dubbed, once the movie is known.
-		/// An original version in German is kept as it is, to be able to tell German movies from dubbed ones. The frontend
-		/// lists them with the regular showings.
+		/// An original version in German is kept as it is, to be able to tell German movies from dubbed ones. They are
+		/// published as regular showings.
 		/// </summary>
 		/// <param name="dubType">The detected type.</param>
 		/// <param name="language">The detected language, null if there is none.</param>

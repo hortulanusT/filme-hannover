@@ -104,7 +104,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				Movie = s.Movie.Id,
 				Cinema = s.Cinema.Id,
 				Language = s.Language,
-				DubType = s.DubType,
+				DubType = s.GetFilterDubType(),
 				IsOriginal = s.IsOriginal(),
 				Infos = s.GetInfos(),
 				Url = s.Url ?? s.Cinema.Url,
