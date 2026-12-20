@@ -7,7 +7,6 @@ import Cinema from '../models/Cinema';
 import Movie from '../models/Movie';
 import ShowTime from '../models/ShowTime';
 import { allMovieRatings, MovieRating } from '../models/MovieRating';
-import { getShowTimeFilterDubType } from '../models/ShowTimeDubType';
 Dexie.debug = true;
 
 function isSelected(
@@ -19,9 +18,7 @@ function isSelected(
   return (
     cinemaIds.includes(showTime.cinema) &&
     movieIds.includes(showTime.movie) &&
-    dubTypes.includes(
-      getShowTimeFilterDubType(showTime.dubType, showTime.language),
-    )
+    dubTypes.includes(showTime.dubType)
   );
 }
 

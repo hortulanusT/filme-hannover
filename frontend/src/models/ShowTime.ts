@@ -40,6 +40,7 @@ export default class ShowTime extends Entity<CinemaDb> {
   cinema!: number;
   url!: URL;
   language!: ShowTimeLanguage;
+  /** The original version of a German movie is listed as a regular showing */
   dubType!: ShowTimeDubType;
   /** The movie is shown in its original version, this includes German movies in German */
   isOriginal!: boolean;
