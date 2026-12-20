@@ -34,6 +34,8 @@ public record MovieDto
 	public string? OriginalLanguage { get; init; }
 
 	public int? TmdbId { get; init; }
+
+	public string? ImdbId { get; init; }
 }
 
 public record ShowTimeDto
@@ -92,6 +94,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				Rating = m.Rating,
 				OriginalLanguage = m.OriginalLanguage,
 				TmdbId = m.TmdbId,
+				ImdbId = m.ImdbId,
 			})
 			.ToList();
 

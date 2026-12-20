@@ -11,7 +11,7 @@ using backend.Data;
 namespace backend.Migrations
 {
     [DbContext(typeof(DatabaseContext))]
-    [Migration("20261220104128_AllowUnknownRuntime")]
+    [Migration("20261220163904_AllowUnknownRuntime")]
     partial class AllowUnknownRuntime
     {
         /// <inheritdoc />
@@ -87,6 +87,9 @@ namespace backend.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
+
+                    b.Property<string>("ImdbId")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("OriginalLanguage")
                         .HasColumnType("TEXT");

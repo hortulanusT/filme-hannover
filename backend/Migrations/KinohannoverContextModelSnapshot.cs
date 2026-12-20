@@ -85,6 +85,9 @@ namespace backend.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("ImdbId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("OriginalLanguage")
                         .HasColumnType("TEXT");
 

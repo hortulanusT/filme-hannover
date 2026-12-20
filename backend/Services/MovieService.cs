@@ -115,6 +115,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			if (tmdbMovieDetails is not null)
 			{
 				movie.TmdbId = tmdbMovieDetails.Id;
+				movie.ImdbId = string.IsNullOrWhiteSpace(tmdbMovieDetails.ImdbId) ? null : tmdbMovieDetails.ImdbId;
 				movie.OriginalLanguage = tmdbMovieDetails.OriginalLanguage;
 				movie.DisplayName = MovieTitleHelper.DetermineMovieTitle(MovieTitleComparer.Clean(movie.DisplayName), tmdbMovieDetails, guessHarder);
 				movie.PosterUrl = _tmdbPosterBaseUrl + tmdbMovieDetails.PosterPath;
