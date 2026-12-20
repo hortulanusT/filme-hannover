@@ -141,7 +141,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 																	   extraMethods: TMDbLib.Objects.Movies.MovieMethods.Videos | TMDbLib.Objects.Movies.MovieMethods.AlternativeTitles);
 
 				movie.TmdbId = tmdbResult.Id;
-				movie.OriginalLanguage = tmdbMovieDetails.OriginalLanguage;
+				movie.OriginalLanguage = GetOriginalLanguage(tmdbMovieDetails);
 				movie.DisplayName = MovieTitleHelper.DetermineMovieTitle(movie.DisplayName, tmdbMovieDetails, guessHarder);
 				movie.PosterUrl = _tmdbPosterBaseUrl + tmdbResult.PosterPath;
 				movie.ReleaseDate = tmdbMovieDetails.ReleaseDate;
@@ -154,6 +154,25 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			logger.LogError(ex, "Error querying TMDb for movie {Movie}", movie);
 		}
 		return movie;
+	}
+
+	/// <summary>
+	/// Returns the language of the original version. The original language on TMDb is sometimes the one of the production
+	/// country, e.g. French for "The Fifth Element", which is in English. The spoken languages are more reliable, but their
+	/// order doesn't say which one is the main language.
+	/// </summary>
+	/// <returns>The ISO 639-1 code, or null if it's unclear.</returns>
+	private static string? GetOriginalLanguage(TMDbLib.Objects.Movies.Movie tmdbMovieDetails)
+	{
+		// "xx" means no language, e.g. for silent movies
+		var spokenLanguages = tmdbMovieDetails.SpokenLanguages?.Select(l => l.Iso_639_1)
+			.Where(code => !string.IsNullOrWhiteSpace(code) && !code.Equals("xx", StringComparison.OrdinalIgnoreCase))
+			.ToList() ?? [];
+		if (spokenLanguages.Count == 0 || spokenLanguages.Contains(tmdbMovieDetails.OriginalLanguage, StringComparer.OrdinalIgnoreCase))
+		{
+			return tmdbMovieDetails.OriginalLanguage;
+		}
+		return spokenLanguages.Count == 1 ? spokenLanguages[0] : null;
 	}
 
 	/// <summary>

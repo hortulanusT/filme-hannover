@@ -53,7 +53,7 @@ public class Movie
 	public int? TmdbId { get; set; }
 
 	/// <summary>
-	/// The ISO 639-1 code of the original language, e.g. "de". Null if it's unknown.
+	/// The ISO 639-1 code of the language spoken in the original version, e.g. "de". Null if it's unknown.
 	/// </summary>
 	public string? OriginalLanguage { get; set; }
 
