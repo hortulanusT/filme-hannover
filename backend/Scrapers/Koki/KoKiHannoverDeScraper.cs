@@ -2,13 +2,14 @@
 using backend.Models;
 using backend.Services;
 using HtmlAgilityPack;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace backend.Scrapers.Koki;
 
-public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeService showTimeService, CinemaService cinemaService, Cinema cinema)
+public partial class KoKiHannoverDeScraper(ILogger logger, MovieService movieService, ShowTimeService showTimeService, CinemaService cinemaService, Cinema cinema)
 {
 	private const string _eventDetailElementsSelector = ".//span[contains(@class, 'react-ical')]";
 
@@ -54,7 +55,11 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 			}
 
 			var readMoreHref = readMoreElement.GetAttributeValue("href", "");
-			var eventPage = await HttpHelper.GetHtmlDocumentAsync(new Uri(_baseUrl, readMoreHref));
+			var eventPage = await HttpHelper.GetHtmlDocumentAsync(new Uri(_baseUrl, readMoreHref)).LogErrorAsync(logger);
+			if (eventPage is null)
+			{
+				continue;
+			}
 
 			// The event location id is only available on the event page, not in the list view.
 			var eventDetailElement = eventPage.DocumentNode.SelectSingleNode(_eventDetailElementsSelector);
@@ -145,7 +150,7 @@ public partial class KoKiHannoverDeScraper(MovieService movieService, ShowTimeSe
 		var eventUrl = new Uri(string.Format(_jsonApiUrlString, eventLocationId));
 		try
 		{
-			return await HttpHelper.GetJsonAsync<EventDetailJson>(eventUrl);
+			return await HttpHelper.GetJsonAsync<EventDetailJson>(eventUrl).LogErrorAsync(logger);
 		}
 		catch (JsonException)
 		{

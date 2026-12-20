@@ -1,5 +1,7 @@
-﻿using HtmlAgilityPack;
+﻿using backend.Exceptions;
+using HtmlAgilityPack;
 using Ical.Net;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Net;
 
@@ -84,33 +86,35 @@ public static class HttpHelper
 			Task.Delay(randomDelay).Wait();
 		}
 
-		// If content is null, send a GET request, otherwise send a POST request
-		if (content is null)
+		try
 		{
-			try
-			{
-				return await _httpClient.GetStringAsync(uri);
-			}
-			catch (HttpRequestException ex)
-			{
-				// Log the exception and return null
-				Console.WriteLine($"Error fetching data from {uri}: {ex.Message}");
-				return null;
-			}
+			// If content is null, send a GET request, otherwise send a POST request
+			using var response = content is null ? await _httpClient.GetAsync(uri) : await _httpClient.PostAsync(uri, content);
+			response.EnsureSuccessStatusCode();
+			return await response.Content.ReadAsStringAsync();
 		}
-		else
+		// A timeout is reported as a canceled task
+		catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
 		{
-			try
-			{
-				var response = await _httpClient.PostAsync(uri, content);
-				return await response.Content.ReadAsStringAsync();
-			}
-			catch (HttpRequestException ex)
-			{
-				// Log the exception and return null
-				Console.WriteLine($"Error fetching data from {uri}: {ex.Message}");
-				return null;
-			}
+			throw new ScrapingException($"Error fetching data from {uri}: {ex.Message}", ex);
+		}
+	}
+
+	/// <summary>
+	/// Only logs the error, if something can't be loaded. This is for the pages of single movies or showings, so that
+	/// all other ones of the cinema can still be read.
+	/// </summary>
+	/// <returns>The result or null if it couldn't be loaded.</returns>
+	public static async Task<T?> LogErrorAsync<T>(this Task<T> request, ILogger logger) where T : class?
+	{
+		try
+		{
+			return await request;
+		}
+		catch (ScrapingException ex)
+		{
+			logger.LogError(ex, "Skipping a single page that can't be read.");
+			return null;
 		}
 	}
 
@@ -128,18 +132,19 @@ public static class HttpHelper
 
 	public static async Task<Calendar?> GetCalendarAsync(Uri icalUri)
 	{
-		try
-		{
-			var icalText = await GetHttpContentAsync(icalUri);
-			if (icalText is null)
-			{
-				return null;
-			}
-			return Calendar.Load(icalText);
-		}
-		catch (Exception)
+		var icalText = await GetHttpContentAsync(icalUri);
+		if (icalText is null)
 		{
 			return null;
+		}
+
+		try
+		{
+			return Calendar.Load(icalText);
+		}
+		catch (Exception ex)
+		{
+			throw new ScrapingException($"Invalid calendar file at {icalUri}", ex);
 		}
 	}
 }

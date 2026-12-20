@@ -12,13 +12,13 @@ internal abstract class SchemaOrgScraper(ILogger logger, Cinema cinema, CinemaSe
 	private const string _scriptElement = "script";
 	private const string _scriptTypeAttribute = "type";
 
-	protected static async Task<IEnumerable<T>> GetEvents<T>(IEnumerable<Uri> eventUriList) where T : Event
+	protected async Task<IEnumerable<T>> GetEvents<T>(IEnumerable<Uri> eventUriList) where T : Event
 	{
 		var result = new HashSet<T>();
 		foreach (var eventUri in eventUriList)
 		{
-			var eventData = await GetEvents<T>(eventUri);
-			result.UnionWith(eventData);
+			var eventData = await GetEvents<T>(eventUri).LogErrorAsync(Logger);
+			result.UnionWith(eventData ?? []);
 		}
 
 		return result;

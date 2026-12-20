@@ -4,6 +4,7 @@ using backend.Models;
 using backend.Scrapers;
 using backend.Services;
 using HtmlAgilityPack;
+using Microsoft.Extensions.Logging;
 using System.Globalization;
 
 namespace backend.Scrapers.FilmkunstKinos;
@@ -27,18 +28,20 @@ public class ApolloScraper : IScraper
     private readonly ShowTimeService _showTimeService;
     private readonly MovieService _movieService;
     private readonly CinemaService _cinemaService;
+    private readonly ILogger<ApolloScraper> _logger;
     private const string _dateFormat = "dd.MM.yyyy";
     private const string _vorschauTableNodeSelector = "//table[@class='vorschau']";
     private const string _tableRowNodesSelector = ".//tr";
     private const string _tableDataNodesSelector = ".//td";
     private const string _linkNodeSelector = ".//a";
 
-    public ApolloScraper(MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService)
+    public ApolloScraper(ILogger<ApolloScraper> logger, MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService)
     {
         _cinemaService = cinemaService;
         _cinema = _cinemaService.Create(_cinema);
         _showTimeService = showTimeService;
         _movieService = movieService;
+        _logger = logger;
     }
 
     private string? GetSpecialEventTitle(HtmlNode node)
@@ -79,29 +82,40 @@ public class ApolloScraper : IScraper
         // Skip the first row, it contains the table headers
         foreach (var day in days.Skip(1))
         {
-            try {var tableData = day.SelectNodes(_tableDataNodesSelector);
-            if (tableData is null || tableData.Count == 0) continue;
-
-            var date = GetDate(tableData);
-            // Skip the table header and all movies that are in the ignore list
-            var movieNodes = tableData.Skip(1).Where(e => !string.IsNullOrWhiteSpace(e.InnerText) && !_showsToIgnore.Exists(i => e.InnerHtml.Contains(i)));
-
-            foreach (var movieNode in movieNodes)
+            try
             {
-                var titleNode = GetTitleNode(movieNode);
-                if (titleNode is null) continue;
-                var (movieUrl, description) = await GetMovieDescriptionAsync(titleNode);
-
-                var title = ShowTimeHelper.RemoveVersion(titleNode.InnerText);
-                var (type, language) = ShowTimeHelper.GetVersion(GetNote(movieNode), titleNode.InnerText, description);
-                Movie movie = await ProcessMovieAsync(title, description);
-                var showDateTime = GetShowDateTime(date, movieNode);
-                if (showDateTime == null) continue;
-
-                var specialEventTitle = GetSpecialEventTitle(movieNode);
-                await ProcessShowTimeAsync(movie, specialEventTitle, showDateTime.Value, type, language, movieUrl);
+                await ProcessDayAsync(day);
             }
-} catch {};
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Skipping a day of the program that can't be read: {Day}", day.SelectSingleNode(_tableDataNodesSelector)?.InnerText.Trim());
+            }
+        }
+    }
+
+    private async Task ProcessDayAsync(HtmlNode day)
+    {
+        var tableData = day.SelectNodes(_tableDataNodesSelector);
+        if (tableData is null || tableData.Count == 0) return;
+
+        var date = GetDate(tableData);
+        // Skip the table header and all movies that are in the ignore list
+        var movieNodes = tableData.Skip(1).Where(e => !string.IsNullOrWhiteSpace(e.InnerText) && !_showsToIgnore.Exists(i => e.InnerHtml.Contains(i)));
+
+        foreach (var movieNode in movieNodes)
+        {
+            var titleNode = GetTitleNode(movieNode);
+            if (titleNode is null) continue;
+            var (movieUrl, description) = await GetMovieDescriptionAsync(titleNode);
+
+            var title = ShowTimeHelper.RemoveVersion(titleNode.InnerText);
+            var (type, language) = ShowTimeHelper.GetVersion(GetNote(movieNode), titleNode.InnerText, description);
+            Movie movie = await ProcessMovieAsync(title, description);
+            var showDateTime = GetShowDateTime(date, movieNode);
+            if (showDateTime == null) continue;
+
+            var specialEventTitle = GetSpecialEventTitle(movieNode);
+            await ProcessShowTimeAsync(movie, specialEventTitle, showDateTime.Value, type, language, movieUrl);
         }
     }
 
@@ -112,8 +126,8 @@ public class ApolloScraper : IScraper
         // Most movies have several showings, so only load the page of each movie once
         if (!_descriptions.TryGetValue(movieUrl, out var description))
         {
-            var document = await HttpHelper.GetHtmlDocumentAsync(movieUrl);
-            description = document.DocumentNode.SelectSingleNode("//div[@class='filmdaten']")?.InnerText;
+            var document = await HttpHelper.GetHtmlDocumentAsync(movieUrl).LogErrorAsync(_logger);
+            description = document?.DocumentNode.SelectSingleNode("//div[@class='filmdaten']")?.InnerText;
             _descriptions[movieUrl] = description;
         }
         return (movieUrl, description);
