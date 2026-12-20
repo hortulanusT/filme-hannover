@@ -31,5 +31,5 @@ export class EventData {
   url: URL;
   language: ShowTimeLanguage;
   dubType: ShowTimeDubType;
-  calendarId?: string;
+  calendarId: string;
 }
