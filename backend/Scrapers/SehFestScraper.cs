@@ -60,6 +60,7 @@ public class SehFestScraper(ILogger<SehFestScraper> logger, MovieService movieSe
 			var startTime = DateOnly
 				.ParseExact(startTimeString ?? "", "d.M.", CultureInfo.CurrentCulture)
 				.ToDateTime(new TimeOnly(20, 0));
+			var (dubType, language) = ShowTimeHelper.GetVersion(title);
 
 			var showTime = new ShowTime
 			{
@@ -67,8 +68,8 @@ public class SehFestScraper(ILogger<SehFestScraper> logger, MovieService movieSe
 				Cinema = Cinema,
 				StartTime = startTime,
 				Url = url,
-				Language = ShowTimeLanguage.German,
-				DubType = ShowTimeDubType.Regular,
+				Language = language,
+				DubType = dubType,
 				Infos = ShowTimeInfoHelper.GetInfos(title),
 			};
 
