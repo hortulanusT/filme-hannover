@@ -38,18 +38,34 @@ public class ShowTime
                 && "de".Equals(Movie.OriginalLanguage, StringComparison.OrdinalIgnoreCase));
     }
 
-    public string GetShowTimeSuffix()
+    /// <summary>
+    /// Returns everything that is special about the showing, as shown to the user. A regular showing has no infos.
+    /// </summary>
+    public List<ShowTimeInfo> GetInfos()
     {
-        if (DubType == ShowTimeDubType.Regular && Language == ShowTimeLanguage.German)
+        var infos = new List<ShowTimeInfo>();
+        var version = GetVersionText();
+        if (version.Length > 0)
         {
-            return string.Empty;
+            infos.Add(new ShowTimeInfo(ShowTimeInfoKind.Version, version));
+        }
+        return infos;
+    }
+
+    /// <summary>
+    /// Returns the version and the language, e.g. "OmU, Englisch". It's empty for movies dubbed in German.
+    /// </summary>
+    private string GetVersionText()
+    {
+        if ((DubType, Language) is (ShowTimeDubType.Regular or ShowTimeDubType.OriginalVersion, ShowTimeLanguage.German)
+            or (ShowTimeDubType.Regular, ShowTimeLanguage.Unknown))
+        {
+            return IsOriginal() ? "dt. Original" : string.Empty;
         }
 
-        var typeString = ShowTimeHelper.GetTypeName(DubType);
-        var languageString = ShowTimeHelper.GetLanguageName(Language);
-
-        // Showings dubbed in another language don't have a type
-        return typeString.Length == 0 ? $"({languageString})" : $"({typeString}/{languageString})";
+        // Showings dubbed in another language don't have a type and the language of an original version might be unknown
+        string[] parts = [ShowTimeHelper.GetTypeName(DubType), ShowTimeHelper.GetLanguageName(Language)];
+        return string.Join(", ", parts.Where(p => p.Length > 0));
     }
 
     public override string ToString()

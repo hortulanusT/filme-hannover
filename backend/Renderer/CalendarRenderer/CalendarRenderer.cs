@@ -49,7 +49,7 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 					Uid = GetUid(showTime),
 					Start = new CalDateTime(showTime.StartTime, "Europe/Berlin"),
 					End = new CalDateTime(showTime.GetEndTime(), "Europe/Berlin"),
-					Summary = $"{movie.DisplayName} {showTime.GetShowTimeSuffix()}",
+					Summary = GetSummary(showTime),
 					Location = showTime.Cinema.DisplayName,
 					Organizer = new Organizer() { CommonName = showTime.Cinema.DisplayName, Value = showTime.Cinema.Url },
 				};
@@ -61,6 +61,15 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 			}
 		}
 		return calendar;
+	}
+
+	/// <summary>
+	/// Returns the title with the infos, e.g. "Title (OmU, Englisch)". It's the same text as on the page.
+	/// </summary>
+	private static string GetSummary(ShowTime showTime)
+	{
+		var infos = string.Join(", ", showTime.GetInfos().Select(i => i.Text));
+		return infos.Length > 0 ? $"{showTime.Movie.DisplayName} ({infos})" : showTime.Movie.DisplayName;
 	}
 
 	/// <summary>

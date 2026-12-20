@@ -2,6 +2,7 @@ import { Entity } from "dexie";
 import CinemaDb from "../services/CinemaDb";
 import { ShowTimeLanguage } from "./ShowTimeLanguage";
 import { ShowTimeDubType } from "./ShowTimeDubType";
+import { ShowTimeInfo } from "./ShowTimeInfo";
 
 export default class ShowTime extends Entity<CinemaDb> {
   constructor(
@@ -15,6 +16,7 @@ export default class ShowTime extends Entity<CinemaDb> {
     language: ShowTimeLanguage,
     dubType: ShowTimeDubType,
     isOriginal: boolean,
+    infos: ShowTimeInfo[],
   ) {
     super();
     this.id = id;
@@ -27,6 +29,7 @@ export default class ShowTime extends Entity<CinemaDb> {
     this.language = language;
     this.dubType = dubType;
     this.isOriginal = isOriginal;
+    this.infos = infos;
   }
 
   id!: number;
@@ -40,4 +43,6 @@ export default class ShowTime extends Entity<CinemaDb> {
   dubType!: ShowTimeDubType;
   /** The movie is shown in its original version, this includes German movies in German */
   isOriginal!: boolean;
+  /** Missing if the browser still uses older data */
+  infos?: ShowTimeInfo[];
 }
