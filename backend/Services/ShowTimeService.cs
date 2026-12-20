@@ -8,6 +8,9 @@ namespace backend.Services;
 
 public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeService> logger) : DataServiceBase<ShowTime>(context, logger)
 {
+	private static readonly TimeSpan _minimumDuration = TimeSpan.FromMinutes(30);
+	private static readonly TimeSpan _maximumDuration = TimeSpan.FromHours(12);
+
 	public override async Task<ShowTime> CreateAsync(ShowTime showTime)
 	{
 		// Check if the showtime has already expired (more than an hour ago).
@@ -18,6 +21,7 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 			return showTime;
 		}
 
+		CorrectEndTime(showTime);
 		AddOriginalLanguage(showTime);
 
 		// Check if the showtime is already in the database. Ids, Cinema and Time are not enough to uniquely identify a showtime.
@@ -39,6 +43,28 @@ public sealed class ShowTimeService(DatabaseContext context, ILogger<ShowTimeSer
 		}
 
 		return showTime;
+	}
+
+	/// <summary>
+	/// Some cinemas use placeholders like 20 minutes or the wrong day, if the showing ends after midnight. The day can be
+	/// corrected, a placeholder is removed.
+	/// </summary>
+	private static void CorrectEndTime(ShowTime showTime)
+	{
+		if (!showTime.EndTime.HasValue)
+		{
+			return;
+		}
+
+		var startTime = showTime.StartTime.ToUniversalTime();
+		var duration = showTime.EndTime.Value.ToUniversalTime() - startTime;
+		if (duration < TimeSpan.Zero)
+		{
+			duration += TimeSpan.FromDays(1);
+		}
+
+		var isPlausible = duration >= _minimumDuration && duration <= _maximumDuration;
+		showTime.EndTime = isPlausible ? (startTime + duration).ToLocalTime() : null;
 	}
 
 	/// <summary>
