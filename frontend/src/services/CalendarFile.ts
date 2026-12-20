@@ -5,9 +5,8 @@ const maxLineLength = 75;
 /**
  * Creates a calendar file (RFC 5545) with a single showing.
  * @param event The showing.
- * @param suffix The infos as shown on the page, e.g. "(OmU, Englisch)".
  */
-export function createCalendarFile(event: EventData, suffix: string): File {
+export function createCalendarFile(event: EventData): File {
   const start = formatDate(event.startTime);
   // The links of some cinemas contain spaces and umlauts, which are not allowed in a calendar file.
   const url = new URL(event.url).href;
@@ -21,7 +20,7 @@ export function createCalendarFile(event: EventData, suffix: string): File {
     `DTSTAMP:${formatDate(new Date())}`,
     `DTSTART:${start}`,
     `DTEND:${formatDate(event.endTime)}`,
-    `SUMMARY:${escapeText(`${event.title} ${suffix}`)}`,
+    `SUMMARY:${escapeText(getSummary(event))}`,
     `LOCATION:${escapeText(event.cinema)}`,
     `URL:${url}`,
     'END:VEVENT',
@@ -31,6 +30,15 @@ export function createCalendarFile(event: EventData, suffix: string): File {
   return new File([content], getFileName(event.title), {
     type: 'text/calendar;charset=utf-8',
   });
+}
+
+/**
+ * Returns the title with all infos, e.g. "Title (OmU, Englisch, Seniorenkino)". It's the same text as in the calendar
+ * files of the backend.
+ */
+function getSummary(event: EventData): string {
+  const infos = event.infos.map((info) => info.text).join(', ');
+  return infos ? `${event.title} (${infos})` : event.title;
 }
 
 /**

@@ -3,6 +3,7 @@ import css from './event-item.component.css?inline';
 import CalendarIcon from '@material-symbols/svg-400/outlined/calendar_add_on.svg?raw';
 import { createCalendarFile } from '../../services/CalendarFile';
 import { EventData } from '../../models/EventData';
+import { ShowTimeInfoKind } from '../../models/ShowTimeInfo';
 const styleSheet = new CSSStyleSheet();
 styleSheet.replaceSync(css);
 // Part of the template, so the icon only has to be parsed once
@@ -18,6 +19,7 @@ export default class EventItemElement extends HTMLElement {
     'time',
     'title',
     'suffix',
+    'labels',
   ];
 
   private shadow: ShadowRoot;
@@ -88,6 +90,13 @@ export default class EventItemElement extends HTMLElement {
         }
         break;
       }
+      case 'labels': {
+        const labelsEl = this.shadow.safeQuerySelector('.labels');
+        if (labelsEl.textContent !== newValue) {
+          labelsEl.textContent = newValue;
+        }
+        break;
+      }
     }
   }
 
@@ -110,7 +119,7 @@ export default class EventItemElement extends HTMLElement {
   }
 
   private downloadCalendarFile(event: EventData) {
-    const file = createCalendarFile(event, this.getAttribute('suffix') ?? '');
+    const file = createCalendarFile(event);
     const url = URL.createObjectURL(file);
     const linkEl = document.createElement('a');
     linkEl.href = url;
@@ -123,11 +132,23 @@ export default class EventItemElement extends HTMLElement {
   }
 
   /**
-   * Returns the infos in brackets, e.g. "(OmU, Englisch)". The texts are provided by the backend.
+   * Returns the version in brackets, e.g. "(OmU, Englisch)". It's shown next to the title.
    */
   private static GetSuffix(event: EventData) {
-    const infos = event.infos.map((info) => info.text).join(', ');
-    return infos ? `(${infos})` : '';
+    const version = event.infos.find(
+      (info) => info.kind === ShowTimeInfoKind.Version,
+    );
+    return version ? `(${version.text})` : '';
+  }
+
+  /**
+   * Returns everything else that is special about the showing, e.g. "CineLady Preview". It's shown below the title.
+   */
+  private static GetLabels(event: EventData) {
+    return event.infos
+      .filter((info) => info.kind !== ShowTimeInfoKind.Version)
+      .map((info) => info.text)
+      .join(', ');
   }
 
   static BuildElement(event: EventData) {
@@ -138,6 +159,7 @@ export default class EventItemElement extends HTMLElement {
     item.setAttribute('time', event.startTime.toISOString());
     item.setAttribute('title', event.title);
     item.setAttribute('suffix', EventItemElement.GetSuffix(event));
+    item.setAttribute('labels', EventItemElement.GetLabels(event));
     item.addCalendarButton(event);
     return item;
   }
