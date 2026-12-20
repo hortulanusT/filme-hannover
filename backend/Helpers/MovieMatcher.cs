@@ -62,7 +62,10 @@ public static class MovieMatcher
 	{
 		// TMDb has entries without any data. If there is something to compare, a missing value is suspicious.
 		var isEmpty = candidate.Year is null && candidate.Runtime is null && (movie.Year ?? movie.Runtime) is not null;
-		return isEmpty ? 0 : GetScore(GetTitleMatch(movie, candidate), GetYearScore(movie.Year, candidate.Year), GetRuntimeScore(movie.Runtime, candidate.Runtime));
+
+		// A longer runtime alone says nothing, but with another year it's most likely a different movie with the same title.
+		var isOtherMovie = movie.Year - candidate.Year is < -1 or > 1 && movie.Runtime - candidate.Runtime > 20;
+		return isEmpty || isOtherMovie ? 0 : GetScore(GetTitleMatch(movie, candidate), GetYearScore(movie.Year, candidate.Year), GetRuntimeScore(movie.Runtime, candidate.Runtime));
 	}
 
 	/// <summary>

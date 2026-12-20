@@ -40,6 +40,7 @@ public static partial class MovieTitleComparer
 
 	private static readonly string[] _articles = ["der", "die", "das", "ein", "eine", "the", "a", "an"];
 	private static readonly string[] _conjunctions = ["und", "and"];
+	private static readonly string[] _saints = ["St.", "Saint", "Sankt"];
 
 	/// <summary>
 	/// Removes everything cinemas add to a title that isn't part of it, e.g. "Seniorenkino" or "Best of Cinema".
@@ -107,6 +108,12 @@ public static partial class MovieTitleComparer
 			// TMDb doesn't find some titles with punctuation
 			terms.Add(WhitespaceRegex().Replace(PunctuationRegex().Replace(variant, " "), " ").Trim());
 
+			// TMDb doesn't know that it's the same
+			if (SaintRegex().IsMatch(variant))
+			{
+				terms.AddRange(_saints.Select(s => SaintRegex().Replace(variant, s)));
+			}
+
 			var words = GetWords(variant);
 			if (words.Length == 2)
 			{
@@ -146,8 +153,8 @@ public static partial class MovieTitleComparer
 			return TitleMatch.Typo;
 		}
 
-		// "Bluey The Movie" and "The Bluey Movie"
-		if (firstWords.Length >= _minimumDistinctiveWords && firstWords.Order().SequenceEqual(secondWords.Order()))
+		// "Bluey The Movie" and "The Bluey Movie" or "Die Klaus und Erika Mann-Story" and "The Erika and Klaus Mann Story"
+		if (HasSameWords(firstWords, secondWords) || HasSameWords(RemoveArticles(firstWords), RemoveArticles(secondWords)))
 		{
 			return TitleMatch.Near;
 		}
@@ -215,6 +222,14 @@ public static partial class MovieTitleComparer
 	}
 
 	/// <summary>
+	/// Checks if a long title only has another word order.
+	/// </summary>
+	private static bool HasSameWords(string[] first, string[] second)
+	{
+		return first.Length >= _minimumDistinctiveWords && first.Order().SequenceEqual(second.Order());
+	}
+
+	/// <summary>
 	/// Allows a single wrong letter in one long word. Additional words or different numbers are never a typo.
 	/// </summary>
 	private static bool IsSameWithTypos(string[] first, string[] second)
@@ -252,6 +267,8 @@ public static partial class MovieTitleComparer
 		return words.Length > 1 && _articles.Contains(words[0]) ? words[1..] : words;
 	}
 
+	private static string[] RemoveArticles(string[] words) => [.. words.Where(w => !_articles.Contains(w))];
+
 	private static string RemoveMovieSuffix(string title) => MovieSuffixRegex().Replace(title, string.Empty);
 
 	private static string[] GetSegments(string title)
@@ -273,7 +290,7 @@ public static partial class MovieTitleComparer
 	}
 
 	/// <summary>
-	/// Gets the lower case words of a title without punctuation, accents and conjunctions.
+	/// Gets the lower case words of a title without punctuation, accents and conjunctions. "Saint" and "Sankt" become "st".
 	/// </summary>
 	private static string[] GetWords(string title)
 	{
@@ -290,11 +307,12 @@ public static partial class MovieTitleComparer
 		}
 
 		var words = PunctuationRegex().Replace(ApostropheRegex().Replace(builder.ToString(), string.Empty), " ").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		words = [.. words.Select(w => w is "saint" or "sankt" ? "st" : w)];
 		var withoutConjunctions = words.Where(w => !_conjunctions.Contains(w)).ToArray();
 		return withoutConjunctions.Length > 0 ? withoutConjunctions : words;
 	}
 
-	private const string _labels = @"Best of Cinema|Senioren-?kino|Mitmach-?kino|CineSpecial|(?:Early\s+)?Fan[\s-]Preview|(?:The\s+)?Final Cut|Director'?s Cut|Extended (?:Version|Cut|Edition)|Preview|Vorpremiere|Wiederaufführung|Anime Nights \d{4}";
+	private const string _labels = @"Best of Cinema|Das Kinoerlebnis|Dinner-?kino|Senioren-?kino|Mitmach-?kino|CineSpecial|(?:Early\s+)?Fan[\s-]Preview|(?:The\s+)?Final Cut|Director'?s Cut|Extended (?:Version|Cut|Edition)|Preview|Vorpremiere|Wiederaufführung|Anime Nights \d{4}";
 
 	// There can be more than one label at the end
 	[GeneratedRegex(@"(?:(?:\s*[-–:|]\s*['""‘’“”„]?|\s+['""‘’“”„])(?:" + _labels + @")['""‘’“”]?\s*)+$", RegexOptions.IgnoreCase)]
@@ -326,6 +344,9 @@ public static partial class MovieTitleComparer
 
 	[GeneratedRegex(@"[^\w\s]|_")]
 	private static partial Regex PunctuationRegex();
+
+	[GeneratedRegex(@"\b(?:Saint|Sankt|St\.?)(?=\s)", RegexOptions.IgnoreCase)]
+	private static partial Regex SaintRegex();
 
 	[GeneratedRegex(@"\s+")]
 	private static partial Regex WhitespaceRegex();

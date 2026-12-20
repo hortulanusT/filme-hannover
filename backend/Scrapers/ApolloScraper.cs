@@ -151,6 +151,7 @@ public class ApolloScraper : IScraper
             Runtime = runtime,
             Rating = rating,
         };
+        movie.SetReleaseDateFromYear(MovieHelper.GetYear(description ?? string.Empty));
         movie = await _movieService.CreateAsync(movie);
         await _cinemaService.AddMovieToCinemaAsync(movie, _cinema);
         return movie;

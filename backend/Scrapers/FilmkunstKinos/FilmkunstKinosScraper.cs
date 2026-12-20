@@ -80,6 +80,7 @@ public abstract class FilmkunstKinosScraper(MovieService movieService, CinemaSer
 			Rating = rating,
 			Runtime = runtime,
 		};
+		movie.SetReleaseDateFromYear(MovieHelper.GetYear(description));
 
 		movie = await movieService.CreateAsync(movie);
 		await cinemaService.AddMovieToCinemaAsync(movie, _cinema);
