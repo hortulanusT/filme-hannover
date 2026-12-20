@@ -46,7 +46,7 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 			{
 				var calendarEvent = new CalendarEvent
 				{
-					Uid = GetUid(showTime),
+					Uid = showTime.GetCalendarId(),
 					Start = new CalDateTime(showTime.StartTime, "Europe/Berlin"),
 					End = new CalDateTime(showTime.GetEndTime(), "Europe/Berlin"),
 					Summary = GetSummary(showTime),
@@ -72,13 +72,4 @@ public class CalendarRenderer(DatabaseContext context) : IRenderer
 		return infos.Length > 0 ? $"{showTime.Movie.DisplayName} ({infos})" : showTime.Movie.DisplayName;
 	}
 
-	/// <summary>
-	/// The same showing always gets the same ID, so calendar apps recognize it after an update. It's the same ID as in the
-	/// calendar files of the frontend.
-	/// </summary>
-	private static string GetUid(ShowTime showTime)
-	{
-		var url = showTime.Url ?? showTime.Cinema.Url;
-		return $"{showTime.StartTime.ToUniversalTime():yyyyMMdd'T'HHmmss'Z'}-{Uri.EscapeDataString(url.AbsoluteUri)}@filme-hannover.de";
-	}
 }

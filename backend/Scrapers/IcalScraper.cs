@@ -30,7 +30,9 @@ public abstract class IcalScraper
 	{
 		if (calendarEvent.Start is null) return null;
 		var startTime = DateTime.SpecifyKind(calendarEvent.Start.Value, DateTimeKind.Local);
-		DateTime? endTime = calendarEvent.End is null ? null : DateTime.SpecifyKind(calendarEvent.End.Value, DateTimeKind.Local);
+		// Some calendar files contain the length instead of the end
+		var end = calendarEvent.End ?? (calendarEvent.Duration is { } duration ? calendarEvent.Start.Add(duration) : null);
+		DateTime? endTime = end is null ? null : DateTime.SpecifyKind(end.Value, DateTimeKind.Local);
 
 		return new()
 		{
