@@ -33,6 +33,9 @@ public abstract class IcalScraper
 		// Some calendar files contain the length instead of the end
 		var end = calendarEvent.End ?? (calendarEvent.Duration is { } duration ? calendarEvent.Start.Add(duration) : null);
 		DateTime? endTime = end is null ? null : DateTime.SpecifyKind(end.Value, DateTimeKind.Local);
+		// The version is only part of the title, e.g. "Vaterland - OmU". The description can't be used, it could be about
+		// another version, e.g. "nach dem französischen Original".
+		var (dubType, language) = ShowTimeHelper.GetVersion(GetTitle(calendarEvent));
 
 		return new()
 		{
@@ -41,6 +44,8 @@ public abstract class IcalScraper
 			EndTime = endTime,
 			Url = calendarEvent.Url,
 			Cinema = cinema,
+			DubType = dubType,
+			Language = language,
 			Infos = ShowTimeInfoHelper.GetInfos(GetTitle(calendarEvent)),
 		};
 	}
