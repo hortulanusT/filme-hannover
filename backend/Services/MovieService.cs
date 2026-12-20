@@ -37,13 +37,6 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 			return existingMovie;
 		}
 
-		// Only fall back to the average runtime after querying TMDb, so that an unknown runtime
-		// can be replaced by the one from TMDb. An unknown runtime must never be stored.
-		if (!HasKnownRuntime(movie))
-		{
-			movie.Runtime = Constants.AverageMovieRuntime;
-		}
-
 		// If the movie is still not in the database, create it
 		await AddMovieAsync(movie);
 		return movie;
@@ -58,10 +51,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		{
 			existingMovie.Rating = movie.Rating;
 		}
-		if (!HasKnownRuntime(existingMovie) && HasKnownRuntime(movie))
-		{
-			existingMovie.Runtime = movie.Runtime;
-		}
+		existingMovie.Runtime ??= movie.Runtime;
 	}
 
 	public async Task<Movie> CreateAsync(string displayName)
@@ -106,7 +96,7 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		return new MovieIdentity(
 			[.. titles.SelectMany(t => new[] { MovieTitleComparer.Clean(t), t.Trim() }).Distinct(StringComparer.OrdinalIgnoreCase)],
 			movie.ReleaseDate?.Year ?? movie.Aliases.Select(a => MovieTitleComparer.GetYear(a.Value)).FirstOrDefault(y => y.HasValue),
-			HasKnownRuntime(movie) ? (int)movie.Runtime.TotalMinutes : null);
+			(int?)movie.Runtime?.TotalMinutes);
 	}
 
 	private async Task<Movie> QueryTmdbAsync(Movie movie, bool guessHarder = true)
@@ -167,21 +157,12 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 	}
 
 	/// <summary>
-	/// Checks if the runtime of a movie is an actual value. Zero means "unknown" and
-	/// the average runtime is only a placeholder for movies without a known runtime.
-	/// </summary>
-	private static bool HasKnownRuntime(Movie movie)
-	{
-		return movie.Runtime > TimeSpan.Zero && movie.Runtime != Constants.AverageMovieRuntime;
-	}
-
-	/// <summary>
 	/// Determines the length of the movie. The runtime from TMDb is preferred, unless it's too different from the one
 	/// provided by the cinema.
 	/// </summary>
 	/// <param name="movie">The movie with the runtime provided by the cinema.</param>
 	/// <param name="tmdbRuntime">The runtime from TMDb in minutes. It's zero for movies without a known runtime.</param>
-	private static TimeSpan DetermineMovieLength(Movie movie, int? tmdbRuntime)
+	private static TimeSpan? DetermineMovieLength(Movie movie, int? tmdbRuntime)
 	{
 		if (tmdbRuntime is not > 0)
 		{
@@ -189,14 +170,13 @@ public sealed partial class MovieService(DatabaseContext context, ILogger<MovieS
 		}
 
 		var runtime = TimeSpan.FromMinutes(tmdbRuntime.Value);
-		if (HasKnownRuntime(movie))
+		if (movie.Runtime.HasValue)
 		{
-			return (movie.Runtime - runtime).Duration() < TimeSpan.FromMinutes(10) ? runtime : movie.Runtime;
+			return (movie.Runtime.Value - runtime).Duration() < TimeSpan.FromMinutes(10) ? runtime : movie.Runtime;
 		}
 
-		// Short films are most likely a wrong match, e.g. for sneak previews, so keep the placeholder for them.
-		var isWrongMatch = movie.Runtime == Constants.AverageMovieRuntime && tmdbRuntime < Constants.MinimumFeatureRuntime;
-		return isWrongMatch ? movie.Runtime : runtime;
+		// Short films are most likely a wrong match, e.g. for sneak previews, so the runtime stays unknown for them.
+		return tmdbRuntime < Constants.MinimumFeatureRuntime ? null : runtime;
 	}
 
 	private static Uri? SelectTrailer(TMDbLib.Objects.Movies.Movie tmdbResult)

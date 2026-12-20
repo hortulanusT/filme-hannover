@@ -29,7 +29,7 @@ public sealed class CsvEntry
 	public ShowTimeDubType? DubType { get; init; } = ShowTimeDubType.Regular;
 
 	[Optional]
-	public double? Runtime { get; init; } = 120;
+	public double? Runtime { get; init; }
 }
 
 /// <summary>
@@ -77,7 +77,7 @@ public abstract class CsvScraper(
 			{
 				DisplayName = record.Title,
 				Rating = record.Rating ?? MovieRating.Unknown,
-				Runtime = TimeSpan.FromMinutes(record.Runtime ?? Constants.AverageMovieRuntime.TotalMinutes),
+				Runtime = record.Runtime.HasValue ? TimeSpan.FromMinutes(record.Runtime.Value) : null,
 			};
 
 			movie = await movieService.CreateAsync(movie);

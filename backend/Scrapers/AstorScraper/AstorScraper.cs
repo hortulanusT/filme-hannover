@@ -137,12 +137,12 @@ public partial class AstorScraper : IScraper
 		return movie;
 	}
 
-	private static TimeSpan GetRuntime(int minutes)
+	private static TimeSpan? GetRuntime(int minutes)
 	{
 		var runtime = TimeSpan.FromMinutes(minutes);
 		if (runtime.TotalMinutes < 5 || runtime.TotalHours > 12)
 		{
-			return Constants.AverageMovieRuntime;
+			return null;
 		}
 		return runtime;
 	}

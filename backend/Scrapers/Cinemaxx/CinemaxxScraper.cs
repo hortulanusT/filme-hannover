@@ -146,12 +146,12 @@ public class CinemaxxScraper : IScraper
 		return movie;
 	}
 
-	private static TimeSpan GetRuntime(Film film)
+	private static TimeSpan? GetRuntime(Film film)
 	{
 		if (!film.isDurationUnknown && film.runningTime > 0)
 		{
 			return MovieHelper.ValidateRuntime(film.runningTime);
 		}
-		return Constants.AverageMovieRuntime;
+		return null;
 	}
 }

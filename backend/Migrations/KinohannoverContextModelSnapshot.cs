@@ -97,7 +97,7 @@ namespace backend.Migrations
                     b.Property<DateTime?>("ReleaseDate")
                         .HasColumnType("TEXT");
 
-                    b.Property<TimeSpan>("Runtime")
+                    b.Property<TimeSpan?>("Runtime")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("TmdbId")

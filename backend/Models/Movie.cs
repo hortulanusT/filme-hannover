@@ -37,7 +37,11 @@ public class Movie
 	public List<ShowTime> ShowTimes { get; set; } = [];
 	public List<Cinema> Cinemas { get; set; } = [];
 
-	public TimeSpan Runtime { get; set; }
+	/// <summary>
+	/// Null if it's unknown.
+	/// </summary>
+	public TimeSpan? Runtime { get; set; }
+
 	public Uri? Url { get; set; }
 
 	public Uri? TrailerUrl { get; set; }

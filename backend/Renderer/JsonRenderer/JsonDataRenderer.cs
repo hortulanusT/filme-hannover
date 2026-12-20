@@ -86,7 +86,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				DisplayName = m.DisplayName,
 				ReleaseDate = m.ReleaseDate,
 				Cinemas = m.Cinemas.Select(c => c.Id).ToList(),
-				Runtime = m.Runtime.TotalMinutes,
+				Runtime = GetRuntime(m.Runtime).TotalMinutes,
 				Rating = m.Rating,
 				OriginalLanguage = m.OriginalLanguage,
 				TmdbId = m.TmdbId,
@@ -100,7 +100,7 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				Id = s.Id,
 				Date = s.StartTime.ToUniversalTime().Date,
 				StartTime = s.StartTime.ToUniversalTime(),
-				EndTime = GetEndTime(s.StartTime, s.EndTime, s.Movie.Runtime),
+				EndTime = GetEndTime(s.StartTime, s.EndTime, GetRuntime(s.Movie.Runtime)),
 				Movie = s.Movie.Id,
 				Cinema = s.Cinema.Id,
 				Language = s.Language,
@@ -119,6 +119,8 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 		WriteJsonToFile(data, path);
 		File.WriteAllText(path + ".update", DateTime.UtcNow.ToString("O"));
 	}
+
+	private static TimeSpan GetRuntime(TimeSpan? runtime) => runtime ?? Constants.AverageMovieRuntime;
 
 	/// <summary>
 	/// Determines the end of a showing in UTC. The end provided by the cinema is preferred, as it includes the commercials,
