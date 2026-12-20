@@ -30,6 +30,7 @@ public class SprengelScraper : IcalScraper, IScraper
 	private const string _movieDetailsSelector = ".//dt/text()[contains(., 'Min.')]";
 	private const string _postData = "t%5Badvice%5D=daterange&t%5Brange%5D=";
 	private const int _maximumMonths = 12;
+	private const int _maximumEmptyMonths = 3;
 
 	public SprengelScraper(ILogger<SprengelScraper> logger, MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService)
 	{
@@ -42,12 +43,13 @@ public class SprengelScraper : IcalScraper, IScraper
 
 	public async Task ScrapeAsync()
 	{
-		// The website only shows a single month, so the next ones are read until there is one without events.
-		// The current month can be empty, e.g. during a break or if all of its events are over.
-		for (var i = 0; i < _maximumMonths; i++)
+		// The website only shows a single month, so the next ones are read until there are several without events in a row.
+		// A single month can be empty, e.g. during a break or if all of its events are over.
+		var emptyMonths = 0;
+		for (var i = 0; i < _maximumMonths && emptyMonths < _maximumEmptyMonths; i++)
 		{
 			var events = await GetEventsAsync(DateTime.Today.AddMonths(i));
-			if (i > 0 && events.Count == 0) break;
+			emptyMonths = events.Count == 0 ? emptyMonths + 1 : 0;
 			await ProcessEventsAsync(events);
 		}
 	}
