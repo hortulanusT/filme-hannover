@@ -39,7 +39,10 @@ public class AstorMovie
 	public string slug { get; set; }
 	public List<string> descriptorIds { get; set; }
 	public int minutes { get; set; }
-	public int rating { get; set; }
+	/// <summary>
+	/// Null if it's unknown, as 0 is a valid rating.
+	/// </summary>
+	public int? rating { get; set; }
 	public int year { get; set; }
 	public string country { get; set; }
 	public DateTime dateStart { get; set; }
