@@ -29,7 +29,8 @@ public class SprengelScraper : IcalScraper, IScraper
 	private const string _eventSelector = "//div[@class='veranstaltung']";
 	private const string _icalLinkSelector = ".//a[contains(@href, 'merke')]";
 	private const string _movieDetailsSelector = ".//dt/text()[contains(., 'Min.')]";
-	private const string _postData = "t%5Badvice%5D=daterange&t%5Brange%5D=currentmonth";
+	private const string _postData = "t%5Badvice%5D=daterange&t%5Brange%5D=";
+	private const int _maximumMonths = 12;
 
 	public SprengelScraper(ILogger<SprengelScraper> logger, MovieService movieService, CinemaService cinemaService, ShowTimeService showTimeService)
 	{
@@ -42,7 +43,18 @@ public class SprengelScraper : IcalScraper, IScraper
 
 	public async Task ScrapeAsync()
 	{
-		var events = await GetEventsAsync();
+		// The website only shows a single month, so the next ones are read until there is one without events.
+		// The current month can be empty, e.g. during a break or if all of its events are over.
+		for (var i = 0; i < _maximumMonths; i++)
+		{
+			var events = await GetEventsAsync(DateTime.Today.AddMonths(i));
+			if (i > 0 && events.Count == 0) break;
+			await ProcessEventsAsync(events);
+		}
+	}
+
+	private async Task ProcessEventsAsync(List<(Uri ICalUri, string[] Details)> events)
+	{
 		foreach (var (icalUri, details) in events)
 		{
 			var calendar = await HttpHelper.GetCalendarAsync(icalUri).LogErrorAsync(_logger);
@@ -83,11 +95,11 @@ public class SprengelScraper : IcalScraper, IScraper
 	}
 
 	/// <summary>
-	/// Gets the links to the calendar files of all events and the details of their movies.
+	/// Gets the links to the calendar files of all upcoming events of a month and the details of their movies.
 	/// </summary>
-	private async Task<IEnumerable<(Uri ICalUri, string[] Details)>> GetEventsAsync()
+	private async Task<List<(Uri ICalUri, string[] Details)>> GetEventsAsync(DateTime month)
 	{
-		var content = new StringContent(_postData, Encoding.UTF8, "application/x-www-form-urlencoded");
+		var content = new StringContent($"{_postData}{month:yyyyMM}", Encoding.UTF8, "application/x-www-form-urlencoded");
 		var doc = await HttpHelper.GetHtmlDocumentAsync(_dataUrl, content);
 
 		var eventNodes = doc.DocumentNode.SelectNodes(_eventSelector);
