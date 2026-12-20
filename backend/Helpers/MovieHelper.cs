@@ -15,9 +15,10 @@ public static partial class MovieHelper
 		{ MovieRating.Unrated, ["keine Freigabe", "FSK ?", "FSK_255", "FSKnotKnown"] }
 	};
 
-	public static MovieRating GetRatingMatch(int rating)
+	/// <param name="age">The minimum age, e.g. 12 for "FSK 12". Null if the cinema doesn't provide it.</param>
+	public static MovieRating GetRatingFromAge(int? age)
 	{
-		return GetRatingMatch(rating.ToString());
+		return age.HasValue && Enum.IsDefined((MovieRating)age.Value) ? (MovieRating)age.Value : MovieRating.Unknown;
 	}
 
 	public static MovieRating GetRatingMatch(string? ratingString)
@@ -42,8 +43,7 @@ public static partial class MovieHelper
 		var ratingMatch = ratingRegex.Match(text);
 		if (ratingMatch.Success)
 		{
-			var rating = int.Parse(ratingMatch.Groups[1].Value);
-			return Enum.IsDefined(typeof(MovieRating), rating) ? (MovieRating)rating : MovieRating.Unknown;
+			return GetRatingFromAge(int.Parse(ratingMatch.Groups[1].Value));
 		}
 		return MovieRating.Unknown;
 	}
