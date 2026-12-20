@@ -1,4 +1,5 @@
-﻿using backend.Models;
+﻿using backend.Helpers;
+using backend.Models;
 using Ical.Net.CalendarComponents;
 
 namespace backend.Scrapers;
@@ -11,7 +12,7 @@ public abstract class IcalScraper
 	/// </summary>
 	protected static Movie? GetMovieFromCalendarEvent(CalendarEvent calendarEvent)
 	{
-		var displayName = string.IsNullOrWhiteSpace(calendarEvent.Summary) ? calendarEvent.Description : calendarEvent.Summary;
+		var displayName = GetTitle(calendarEvent);
 		if (string.IsNullOrWhiteSpace(displayName))
 		{
 			return null;
@@ -32,6 +33,9 @@ public abstract class IcalScraper
 		// Some calendar files contain the length instead of the end
 		var end = calendarEvent.End ?? (calendarEvent.Duration is { } duration ? calendarEvent.Start.Add(duration) : null);
 		DateTime? endTime = end is null ? null : DateTime.SpecifyKind(end.Value, DateTimeKind.Local);
+		// The version is only part of the title, e.g. "Vaterland - OmU". The description can't be used, it could be about
+		// another version, e.g. "nach dem französischen Original".
+		var (dubType, language) = ShowTimeHelper.GetVersion(GetTitle(calendarEvent));
 
 		return new()
 		{
@@ -40,6 +44,13 @@ public abstract class IcalScraper
 			EndTime = endTime,
 			Url = calendarEvent.Url,
 			Cinema = cinema,
+			DubType = dubType,
+			Language = language,
 		};
+	}
+
+	private static string? GetTitle(CalendarEvent calendarEvent)
+	{
+		return string.IsNullOrWhiteSpace(calendarEvent.Summary) ? calendarEvent.Description : calendarEvent.Summary;
 	}
 }

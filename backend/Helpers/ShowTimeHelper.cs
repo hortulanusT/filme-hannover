@@ -59,9 +59,6 @@ namespace backend.Helpers
 		private const string _letterBefore = @"(?<!\p{L})";
 		private const string _letterAfter = @"(?!\p{L})";
 
-		// Only a part of the movie is subtitled, so this is not an OmU showing.
-		private const string _notPartial = @"(?<!\bteil?w(?:eise|\.)?\s*(?:\p{L}+\.?\s*)?)";
-
 		private const string _subtitles = @"(?:Untertitel\p{L}*|UT)";
 		private const string _original = @"(?:Original(?:version|fassung|ton)?|OV|(?-i:OF))";
 		private const string _german = @"(?:deutsch\p{L}*|dt\.?)";
@@ -75,8 +72,11 @@ namespace backend.Helpers
 		private const string _subtitledEnglishPattern =
 			@"Om(?:e|en|engl?)\.?\s?U|OmU\s+engl\.?\s*UT|(?:" + _original + @"\s+)?mit\s+" + _english + @"\s+" + _subtitles;
 
+		// "Originalfassung, deutsche Untertitel". German subtitles alone aren't enough, they are also used for German movies.
+		private const string _germanSubtitles = _german + @"\s+" + _subtitles;
+
 		private const string _subtitledPattern =
-			@"Omd?U|" + _original + @"\s+" + _withSubtitles;
+			@"Omd?U|" + _original + @"(?:\s+|\s*,\s*)(?:" + _withSubtitles + "|" + _germanSubtitles + ")";
 
 		private const string _originalVersionPattern =
 			@"Original\s?(?:version|fassung)|(?-i:OV)";
@@ -87,11 +87,17 @@ namespace backend.Helpers
 		private static readonly string _languagePattern = BuildLanguagePattern();
 
 		/// <summary>
+		/// Only a part of the movie is subtitled, so this is not an OmU showing, e.g. "tlw. OmU" or "teilw. franz./engl. OmU".
+		/// </summary>
+		private static readonly string _notPartial =
+			$@"(?<!\bt(?:ei)?l?w(?:eise\b|\.|\b)\s*(?:(?:{_languagePattern})(?:\s*(?:[-/&+,]|und)\s*(?:{_languagePattern}))*(?:\s*(?:[-/&+,]|und))?\s*)?)";
+
+		/// <summary>
 		/// One or more languages directly in front of a version marker, e.g. "engl.", "franz/engl/poln." or "kat.-dt.".
 		/// Other abbreviations are accepted as well, to be able to handle languages that are not listed above.
 		/// </summary>
 		private static readonly string _languagesPattern =
-			$@"{_letterBefore}(?<lang>{_languagePattern}|(?!(?:ca|evtl|inkl|min|teil?w)\.)(?-i:\p{{Ll}}{{3,8}}\.))(?:\s*(?:[-/&+,]|und)\s*(?<lang>{_languagePattern}))*";
+			$@"{_letterBefore}(?<lang>{_languagePattern}|(?!(?:ca|evtl|inkl|min|t(?:ei)?l?w)\.)(?-i:\p{{Ll}}{{3,8}}\.))(?:\s*(?:[-/&+,]|und)\s*(?<lang>{_languagePattern}))*";
 
 		/// <summary>
 		/// Matches the version marker with the optional languages in front of it. "OF" (Originalfassung) and "Original" are
@@ -102,7 +108,7 @@ namespace backend.Helpers
 		private static readonly string _versionPattern =
 			$@"{_notPartial}(?:(?:{_languagesPattern}[\s-]*|{_letterBefore})"
 			+ $@"(?:(?<omeu>{_subtitledEnglishPattern})|(?<omu>{_subtitledPattern})|(?<ov>{_originalVersionPattern})){_letterAfter}"
-			+ $@"|{_languagesPattern}\s*(?<omu>{_withSubtitles}){_letterAfter}"
+			+ $@"|{_languagesPattern}(?:\s*,)?\s*(?<omu>{_withSubtitles}|{_germanSubtitles}){_letterAfter}"
 			+ $@"|{_languagesPattern}\s*(?<ov>(?-i:OF)){_letterAfter}"
 			+ $@"|(?<=(?:^|[,;:.|/(\[\r\n\-–—\u0096])\s*){_languagesPattern}\s*(?<ov>Original)(?=\s*(?:$|[,;:.|/()\[\]\r\n])))";
 
