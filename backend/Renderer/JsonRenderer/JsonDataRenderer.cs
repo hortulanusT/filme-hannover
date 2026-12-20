@@ -71,8 +71,12 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 	{
 		path = Path.Combine(path, "data.json");
 
+		// Some cinemas list movies before there are any showings, so only the showings tell which cinema shows which movie
+		var shown = context.ShowTime.Select(s => new { CinemaId = s.Cinema.Id, MovieId = s.Movie.Id }).Distinct().ToList();
+
 		var cinemas = context.Cinema
 			.OrderBy(e => e.DisplayName)
+			.AsEnumerable()
 			.Select(c => new CinemaDto
 			{
 				Id = c.Id,
@@ -81,20 +85,20 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 				ShopUrl = c.ShopUrl,
 				Color = c.Color,
 				IconClass = c.IconClass,
-				Movies = c.Movies.Where(m => m.ShowTimes.Count > 0).Select(m => m.Id).ToList(),
+				Movies = shown.Where(s => s.CinemaId == c.Id).Select(s => s.MovieId).ToList(),
 			})
 			.ToList();
 
-		// Some cinemas list movies before there are any showings
 		var movies = context.Movies
 			.Where(m => m.ShowTimes.Count > 0)
 			.OrderBy(e => e.DisplayName)
+			.AsEnumerable()
 			.Select(m => new MovieDto
 			{
 				Id = m.Id,
 				DisplayName = m.DisplayName,
 				ReleaseDate = m.ReleaseDate,
-				Cinemas = m.Cinemas.Select(c => c.Id).ToList(),
+				Cinemas = shown.Where(s => s.MovieId == m.Id).Select(s => s.CinemaId).ToList(),
 				Runtime = m.Runtime.TotalMinutes,
 				Rating = m.Rating,
 				OriginalLanguage = m.OriginalLanguage,
