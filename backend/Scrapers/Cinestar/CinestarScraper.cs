@@ -151,7 +151,7 @@ internal sealed class CinestarScraper : IScraper
 		{
 			title = title.Replace(eventTitle, string.Empty, StringComparison.CurrentCultureIgnoreCase);
 		}
-		return ShowTimeHelper.RemoveVersion(title);
+		return title;
 	}
 
 	private async Task<IEnumerable<CinestarMovie>> GetMovieListAsync()

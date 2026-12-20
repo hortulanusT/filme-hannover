@@ -27,7 +27,8 @@ public class Movie
 		}
 		set
 		{
-			var title = value.Trim();
+			// The version belongs to the showing, e.g. "- engl. OmU". The scrapers don't have to remove it.
+			var title = ShowTimeHelper.RemoveVersion(value);
 			_displayName = MovieTitleHelper.NormalizeTitle(title).Trim();
 			AddAlias(_displayName);
 			AddAlias(title);
