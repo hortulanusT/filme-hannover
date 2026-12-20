@@ -28,22 +28,14 @@ public abstract class IcalScraper
 	protected static ShowTime? GetShowTimeFromCalendarEvent(CalendarEvent calendarEvent, Movie movie, Cinema cinema)
 	{
 		if (calendarEvent.Start is null) return null;
-		DateTime endTime;
-		if (calendarEvent.End?.Value == null || calendarEvent.End.Value <= calendarEvent.Start.Value)
-		{
-			endTime = calendarEvent.Start.AsUtc + movie.Runtime;
-		}
-		else
-		{
-			endTime = DateTime.SpecifyKind(calendarEvent.End.Value, DateTimeKind.Local);
-		}
 		var startTime = DateTime.SpecifyKind(calendarEvent.Start.Value, DateTimeKind.Local);
+		DateTime? endTime = calendarEvent.End is null ? null : DateTime.SpecifyKind(calendarEvent.End.Value, DateTimeKind.Local);
 
 		return new()
 		{
 			Movie = movie,
-			StartTime = startTime.ToLocalTime(),
-			EndTime = endTime.ToLocalTime(),
+			StartTime = startTime,
+			EndTime = endTime,
 			Url = calendarEvent.Url,
 			Cinema = cinema,
 		};

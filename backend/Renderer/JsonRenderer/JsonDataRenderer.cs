@@ -1,5 +1,6 @@
 ﻿using backend.Data;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 
@@ -50,9 +51,6 @@ public record ShowTimeDto
 
 public class JsonDataRenderer(DatabaseContext context) : IRenderer
 {
-	private static readonly TimeSpan _minimumDuration = TimeSpan.FromMinutes(30);
-	private static readonly TimeSpan _maximumDuration = TimeSpan.FromHours(12);
-
 	private sealed class JsonData
 	{
 		public IEnumerable<CinemaDto> Cinemas { get; set; } = [];
@@ -94,13 +92,16 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 			.ToList();
 
 		var showTimes = context.ShowTime
+			.Include(e => e.Movie)
+			.Include(e => e.Cinema)
 			.OrderBy(e => e.StartTime)
+			.AsEnumerable()
 			.Select(s => new ShowTimeDto
 			{
 				Id = s.Id,
 				Date = s.StartTime.ToUniversalTime().Date,
 				StartTime = s.StartTime.ToUniversalTime(),
-				EndTime = GetEndTime(s.StartTime, s.EndTime, s.Movie.Runtime),
+				EndTime = s.GetEndTime().ToUniversalTime(),
 				Movie = s.Movie.Id,
 				Cinema = s.Cinema.Id,
 				Language = s.Language,
@@ -118,28 +119,6 @@ public class JsonDataRenderer(DatabaseContext context) : IRenderer
 
 		WriteJsonToFile(data, path);
 		File.WriteAllText(path + ".update", DateTime.UtcNow.ToString("O"));
-	}
-
-	/// <summary>
-	/// Determines the end of a showing in UTC. The end provided by the cinema is preferred, as it includes the commercials,
-	/// but some cinemas use placeholders like 20 minutes or the wrong day, if the showing ends after midnight.
-	/// </summary>
-	private static DateTime GetEndTime(DateTime startTime, DateTime? endTime, TimeSpan runtime)
-	{
-		startTime = startTime.ToUniversalTime();
-		if (endTime.HasValue)
-		{
-			var duration = endTime.Value.ToUniversalTime() - startTime;
-			if (duration < TimeSpan.Zero)
-			{
-				duration += TimeSpan.FromDays(1);
-			}
-			if (duration >= _minimumDuration && duration <= _maximumDuration)
-			{
-				return startTime + duration;
-			}
-		}
-		return startTime + runtime;
 	}
 
 	private static void WriteJsonToFile(JsonData jsonData, string path)
