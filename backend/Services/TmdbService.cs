@@ -29,14 +29,20 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 	/// </summary>
 	public async Task<Movie?> FindMovieAsync(MovieIdentity movie)
 	{
+		// TMDb hides some regular movies as adult content in the search, e.g. "Eternity", although they aren't marked as such.
+		return await FindMovieAsync(movie, includeAdult: false) ?? await FindMovieAsync(movie, includeAdult: true);
+	}
+
+	private async Task<Movie?> FindMovieAsync(MovieIdentity movie, bool includeAdult)
+	{
 		Dictionary<int, MovieCandidate> candidates = [];
 		var searchTerms = movie.Titles.SelectMany(MovieTitleComparer.GetSearchTerms).Distinct(StringComparer.OrdinalIgnoreCase);
 
 		foreach (var searchTerm in searchTerms)
 		{
-			foreach (var id in await SearchAsync(searchTerm, movie))
+			foreach (var id in await SearchAsync(searchTerm, movie, includeAdult))
 			{
-				if (!candidates.ContainsKey(id) && await GetMovieAsync(id) is { } details)
+				if (!candidates.ContainsKey(id) && await GetMovieAsync(id) is { Adult: false } details)
 				{
 					candidates.Add(id, GetCandidate(details));
 				}
@@ -65,21 +71,21 @@ public sealed class TmdbService(ILogger<TmdbService> logger, IOptions<AppOptions
 		return movie;
 	}
 
-	private async Task<IEnumerable<int>> SearchAsync(string searchTerm, MovieIdentity movie)
+	private async Task<IEnumerable<int>> SearchAsync(string searchTerm, MovieIdentity movie, bool includeAdult)
 	{
-		var results = await SearchAsync(searchTerm, movie, null);
+		var results = await SearchAsync(searchTerm, movie, includeAdult, null);
 		if (movie.Year.HasValue)
 		{
 			// Short titles have too many hits, so the right one might be missing without the year. This isn't limited to the
 			// primary release, as some cinemas use the year of a festival or of the release in another country.
-			results = results.Concat(await SearchAsync(searchTerm, movie, movie.Year));
+			results = results.Concat(await SearchAsync(searchTerm, movie, includeAdult, movie.Year));
 		}
 		return results.Distinct();
 	}
 
-	private async Task<IEnumerable<int>> SearchAsync(string searchTerm, MovieIdentity movie, int? year)
+	private async Task<IEnumerable<int>> SearchAsync(string searchTerm, MovieIdentity movie, bool includeAdult, int? year)
 	{
-		var results = (await _client.SearchMovieAsync(searchTerm, language: _searchLanguage, year: year ?? 0))?.Results ?? [];
+		var results = (await _client.SearchMovieAsync(searchTerm, language: _searchLanguage, includeAdult: includeAdult, year: year ?? 0))?.Results ?? [];
 		return results
 			.Where((result, index) => index < _checkedSearchResults || HasFittingTitle(movie, result))
 			.Select(result => result.Id);
