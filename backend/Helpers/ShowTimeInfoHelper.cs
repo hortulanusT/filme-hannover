@@ -49,8 +49,10 @@ public static partial class ShowTimeInfoHelper
 
 		new(ShowTimeInfoKind.Special, null, @"CineSpecial|CineAnime|Anime Nights \d{4}", Unambiguous: true),
 		new(ShowTimeInfoKind.Special, null, "Das Kinoerlebnis|Zum Knallerpreis"),
-		new(ShowTimeInfoKind.Special, null, @"(?:The\s+)?Final Cut|Director'?s Cut|Extended (?:Version|Cut|Edition)"),
 	];
+
+	// Versions of a movie, e.g. "Blade Runner – The Final Cut". They are part of its name, so they are only removed to find it.
+	private const string _cutPattern = @"(?:The\s+)?Final Cut|Director'?s Cut|Extended (?:Version|Cut|Edition)";
 
 	private const string _quoteBefore = @"['""‘’“”„]";
 	private const string _quoteAfter = @"['""‘’“”]";
@@ -64,8 +66,10 @@ public static partial class ShowTimeInfoHelper
 	private static readonly Regex _labelRegex = new($@"^\s*(?<label>{_labelPattern})\s*$", _regexOptions, _regexTimeout);
 	private static readonly Regex _titleLabelRegex = new($@"^\s*(?<label>{_unambiguousPattern})\s*$", _regexOptions, _regexTimeout);
 
-	private static readonly Regex _labelPrefixRegex = BuildPrefixRegex(_labelPattern);
-	private static readonly Regex _labelSuffixRegex = BuildSuffixRegex(_labelPattern);
+	private static readonly Regex _labelPrefixRegex = BuildPrefixRegex($"{_labelPattern}|{_cutPattern}");
+	private static readonly Regex _labelSuffixRegex = BuildSuffixRegex($"{_labelPattern}|{_cutPattern}");
+	private static readonly Regex _labelPrefixWithoutCutsRegex = BuildPrefixRegex(_labelPattern);
+	private static readonly Regex _labelSuffixWithoutCutsRegex = BuildSuffixRegex(_labelPattern);
 
 	/// <summary>
 	/// Gets the infos from the titles of a showing and from notes or names of events. In titles the labels have to be at
@@ -107,9 +111,13 @@ public static partial class ShowTimeInfoHelper
 	/// <summary>
 	/// Removes all labels from the start and the end of a title.
 	/// </summary>
-	public static string RemoveLabels(string title)
+	/// <param name="title">The title.</param>
+	/// <param name="keepCuts">Keeps versions like "Final Cut", e.g. for the name shown to the user.</param>
+	public static string RemoveLabels(string title, bool keepCuts = false)
 	{
-		return _labelSuffixRegex.Replace(_labelPrefixRegex.Replace(title, string.Empty), string.Empty);
+		var (prefixRegex, suffixRegex) = keepCuts ? (_labelPrefixWithoutCutsRegex, _labelSuffixWithoutCutsRegex) : (_labelPrefixRegex, _labelSuffixRegex);
+		var result = suffixRegex.Replace(prefixRegex.Replace(title, string.Empty), string.Empty);
+		return string.IsNullOrWhiteSpace(result) ? title : result;
 	}
 
 	/// <summary>
