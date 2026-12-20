@@ -20,7 +20,7 @@ public abstract class ScraperBase(ILogger logger, Cinema cinema, CinemaService c
 		return MovieHelper.GetRating(haystack);
 	}
 
-	protected static TimeSpan GetRuntime(string haystack)
+	protected static TimeSpan? GetRuntime(string haystack)
 	{
 		return MovieHelper.GetRuntime(haystack);
 	}

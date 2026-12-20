@@ -28,7 +28,7 @@ public abstract class IcalScraper
 	protected static ShowTime? GetShowTimeFromCalendarEvent(CalendarEvent calendarEvent, Movie movie, Cinema cinema)
 	{
 		if (calendarEvent.Start is null) return null;
-		DateTime endTime;
+		DateTime? endTime;
 		if (calendarEvent.End?.Value == null || calendarEvent.End.Value <= calendarEvent.Start.Value)
 		{
 			endTime = calendarEvent.Start.AsUtc + movie.Runtime;
@@ -43,7 +43,7 @@ public abstract class IcalScraper
 		{
 			Movie = movie,
 			StartTime = startTime.ToLocalTime(),
-			EndTime = endTime.ToLocalTime(),
+			EndTime = endTime?.ToLocalTime(),
 			Url = calendarEvent.Url,
 			Cinema = cinema,
 		};

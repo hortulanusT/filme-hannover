@@ -116,11 +116,11 @@ public class CinemotionScraper : IScraper
 		return await _movieService.CreateAsync(movie);
 	}
 
-	private static TimeSpan GetRuntime(CinemotionMovie movie)
+	private static TimeSpan? GetRuntime(CinemotionMovie movie)
 	{
-		if (movie.Length is null) return Constants.AverageMovieRuntime;
+		if (movie.Length is null) return null;
 		var length = TimeSpan.FromMinutes(movie.Length.Value);
-		if (length.TotalMinutes < 5 || length.TotalHours > 12) return Constants.AverageMovieRuntime;
+		if (length.TotalMinutes < 5 || length.TotalHours > 12) return null;
 		return length;
 	}
 }

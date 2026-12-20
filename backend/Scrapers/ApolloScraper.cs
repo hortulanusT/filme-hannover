@@ -133,10 +133,9 @@ public class ApolloScraper : IScraper
         return (movieUrl, description);
     }
 
-    private static (TimeSpan runtime, MovieRating rating) GetRuntimeAndRating(string? description)
+    private static (TimeSpan? runtime, MovieRating rating) GetRuntimeAndRating(string? description)
     {
-        var result = (Constants.AverageMovieRuntime, MovieRating.Unknown);
-        if (description is null) return result;
+        if (description is null) return (null, MovieRating.Unknown);
         var runtime = MovieHelper.GetRuntime(description);
         var rating = MovieHelper.GetRating(description, @"ab\s*(\d{1,2})\s*J\.?");
         return (runtime, rating);

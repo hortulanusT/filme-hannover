@@ -48,13 +48,14 @@ public static partial class MovieHelper
 		return MovieRating.Unknown;
 	}
 
-	public static TimeSpan GetRuntime(string text, string regEx = @"(\d{1,3})\s*min\.?")
+	/// <returns>The runtime or null if there is none.</returns>
+	public static TimeSpan? GetRuntime(string text, string regEx = @"(\d{1,3})\s*min\.?")
 	{
 		var runtimeRegex = new Regex(regEx, RegexOptions.IgnoreCase);
 		var runtimeMatch = runtimeRegex.Match(text);
 		if (!int.TryParse(runtimeMatch.Groups[1].Value, out int runtimeInt))
 		{
-			return Constants.AverageMovieRuntime;
+			return null;
 		}
 		return ValidateRuntime(runtimeInt);
 	}
@@ -71,7 +72,8 @@ public static partial class MovieHelper
 	[GeneratedRegex(@"\b(19\d{2}|20\d{2})\s*,")]
 	private static partial Regex YearRegex();
 
-	public static TimeSpan ValidateRuntime(int? runtimeInt)
+	/// <returns>The runtime or null if it's missing or implausible.</returns>
+	public static TimeSpan? ValidateRuntime(int? runtimeInt)
 	{
 		if (runtimeInt.HasValue)
 		{
@@ -81,6 +83,6 @@ public static partial class MovieHelper
 				return runtime;
 			}
 		}
-		return Constants.AverageMovieRuntime;
+		return null;
 	}
 }
