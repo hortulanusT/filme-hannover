@@ -6,13 +6,26 @@ public class ShowTime
 {
     public int Id { get; set; }
     public required DateTime StartTime { get; set; }
+
+    /// <summary>
+    /// The end provided by the cinema, which includes the commercials. Null if it's unknown.
+    /// </summary>
     public DateTime? EndTime { get; set; }
+
     public required Movie Movie { get; set; }
     public required Cinema Cinema { get; set; }
     public ShowTimeDubType DubType { get; set; } = ShowTimeDubType.Regular;
     public ShowTimeLanguage Language { get; set; } = ShowTimeLanguage.German;
     public Uri? Url { get; set; }
     public string? SpecialEvent { get; set; }
+
+    /// <summary>
+    /// Returns the end provided by the cinema or an estimate based on the runtime of the movie.
+    /// </summary>
+    public DateTime GetEndTime()
+    {
+        return EndTime ?? (StartTime.ToUniversalTime() + (Movie.Runtime ?? Constants.AverageMovieRuntime)).ToLocalTime();
+    }
 
     public string GetShowTimeSuffix()
     {

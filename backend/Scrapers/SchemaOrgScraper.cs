@@ -89,7 +89,6 @@ internal abstract class SchemaOrgScraper(ILogger logger, Cinema cinema, CinemaSe
 		}
 		var movie = await MovieService.CreateAsync(displayName);
 		await CinemaService.AddMovieToCinemaAsync(movie, Cinema);
-		endTime ??= startTime + movie.Runtime;
 
 		var showTime = new ShowTime
 		{

@@ -66,7 +66,6 @@ public class SehFestScraper(ILogger<SehFestScraper> logger, MovieService movieSe
 				Movie = movie,
 				Cinema = Cinema,
 				StartTime = startTime,
-				EndTime = startTime + movie.Runtime,
 				Url = url,
 				Language = ShowTimeLanguage.German,
 				DubType = ShowTimeDubType.Regular,
