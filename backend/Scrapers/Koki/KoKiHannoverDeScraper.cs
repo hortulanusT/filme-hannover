@@ -96,21 +96,15 @@ public partial class KoKiHannoverDeScraper(ILogger logger, MovieService movieSer
 		}
 	}
 
-	private async Task ProcessShowTime(EventDetailJson eventDetailJson, Movie movie, string title, string? href = null, ShowTimeDubType dubType = ShowTimeDubType.Regular, ShowTimeLanguage language = ShowTimeLanguage.German)
+	private async Task ProcessShowTime(EventDetailJson eventDetailJson, Movie movie, string title, string href, ShowTimeDubType dubType, ShowTimeLanguage language)
 	{
-		var showTimeUrl = cinema.Url;
-		if (href is not null)
-		{
-			showTimeUrl = new Uri(_baseUrl, href);
-		}
-
 		var showTime = new ShowTime()
 		{
 			Movie = movie,
 			StartTime = eventDetailJson.StartDate,
 			DubType = dubType,
 			Language = language,
-			Url = showTimeUrl,
+			Url = new Uri(_baseUrl, href),
 			Cinema = cinema,
 			Infos = ShowTimeInfoHelper.GetInfos(title),
 		};
